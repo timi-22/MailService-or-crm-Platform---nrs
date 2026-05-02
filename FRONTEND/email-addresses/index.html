@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MailService — email addresses">
+    <title>Email Addresses — MailService</title>
+
+    <!-- 1. Global base (Tailwind reset + design tokens) -->
+    <link rel="stylesheet" href="/static/globals/global.css">
+
+    <!-- 2. AuthNav styles -->
+    <link rel="stylesheet" href="/static/globals/authnav/styles.css">
+
+    <!-- 3. Page-specific styles -->
+    <link rel="stylesheet" href="/static/email-addresses/styles.css">
+</head>
+<body>
+
+    <!-- ── Authenticated Navigation ─────────────────────────────────── -->
+    <nav class="ms-nav no-print" id="ms-nav" role="navigation" aria-label="Main navigation">
+        <div class="ms-container ms-nav__inner">
+            <div class="ms-nav__brand">
+                <img src="/static/globals/assets/nrs-logo.png" alt="MailService" class="ms-nav__logo" onerror="this.style.display='none'">
+                <div class="ms-nav__divider" aria-hidden="true"></div>
+                <span class="ms-nav__service-name">Mail<span>Service</span></span>
+            </div>
+            <div class="ms-nav__actions" role="toolbar" aria-label="Navigation actions">
+                <!-- Apps -->
+                <div class="ms-nav__dropdown-anchor" id="ms-apps-anchor">
+                    <button class="ms-icon-btn" id="ms-apps-btn" aria-label="Workspace apps" aria-haspopup="true" aria-expanded="false" title="Apps">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="5" cy="5" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="19" cy="5" r="1"/>
+                            <circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>
+                            <circle cx="5" cy="19" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="19" r="1"/>
+                        </svg>
+                    </button>
+                    <div class="ms-dropdown ms-apps-dropdown" id="ms-apps-dropdown" role="menu">
+                        <div class="ms-apps-dropdown__header">Workspace</div>
+                        <div class="ms-apps-grid" id="ms-apps-grid"></div>
+                    </div>
+                </div>
+                <!-- Profile -->
+                <div class="ms-nav__dropdown-anchor" id="ms-profile-anchor">
+                    <button class="ms-icon-btn" id="ms-profile-btn" aria-label="User profile" aria-haspopup="true" aria-expanded="false" title="Profile">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </button>
+                    <div class="ms-dropdown ms-profile-dropdown" id="ms-profile-dropdown" role="menu">
+                        <button class="ms-dropdown__item ms-dropdown__item--danger" id="ms-logout-btn" role="menuitem">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <polyline points="16 17 21 12 16 7"/>
+                                <line x1="21" y1="12" x2="9" y2="12"/>
+                            </svg>
+                            Logout
+                        </button>
+                    </div>
+                </div>
+                <!-- User info -->
+                <div class="ms-nav__user-info" aria-live="polite">
+                    <span class="ms-nav__user-name"  id="ms-user-name">—</span>
+                    <span class="ms-nav__user-email" id="ms-user-email">—</span>
+                </div>
+                <!-- Theme toggle -->
+                <button class="ms-icon-btn ms-theme-toggle" data-theme-toggle aria-label="Toggle theme" title="Toggle theme">
+                    <svg class="th-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1"  x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                    </svg>
+                    <svg class="th-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+    <!-- ── End AuthNav ──────────────────────────────────────────────── -->
+
+    <!-- ── Page content ─────────────────────────────────────────────── -->
+    <main id="app" role="main"></main>
+
+    <!-- ── Add Email Modal ──────────────────────────────────────────── -->
+    <div class="ea-modal-overlay" id="ea-modal" role="dialog" aria-modal="true" aria-labelledby="ea-modal-title" style="display:none">
+        <div class="ea-modal">
+            <div class="ea-modal__header">
+                <!-- Title text is set dynamically by view.js -->
+                <h2 class="ea-modal__title" id="ea-modal-title">Add Email Address</h2>
+                <button class="ea-modal__close" id="ea-modal-close" aria-label="Close modal">&times;</button>
+            </div>
+            <form class="ea-modal__form" id="ea-add-form">
+
+                <!-- Hidden fields — set by view.js to track mode and edit target -->
+                <input type="hidden" id="ea-modal-mode" value="add">
+                <input type="hidden" id="ea-modal-edit-id" value="">
+
+                <div class="ea-field">
+                    <label class="ea-field__label" for="ea-sender-name">Sender Name</label>
+                    <input class="ea-field__input" type="text" id="ea-sender-name"
+                        placeholder="e.g. NRS Support Team" autocomplete="off" required>
+                </div>
+
+                <div class="ea-field">
+                    <label class="ea-field__label" for="ea-email">Email Address</label>
+                    <input class="ea-field__input" type="email" id="ea-email"
+                        placeholder="e.g. support@nrs.gov.ng" autocomplete="off" required>
+                </div>
+
+                <!-- Password — required on Add, optional on Edit -->
+                <div class="ea-field" id="ea-pwd-field">
+                    <label class="ea-field__label" for="ea-smtp-password">SMTP Password</label>
+                    <input class="ea-field__input" type="password" id="ea-smtp-password"
+                        placeholder="••••••••" required>
+                    <!-- Shown only in edit mode -->
+                    <span class="ea-field__hint ea-field__hint--edit" id="ea-pwd-hint" style="display:none">
+                        Leave blank to keep the existing password unchanged.
+                    </span>
+                </div>
+
+                <div class="ea-field-row">
+                    <div class="ea-field">
+                        <label class="ea-field__label" for="ea-mail-server">Mail Server</label>
+                        <input class="ea-field__input" type="text" id="ea-mail-server"
+                            value="smtp-mail.outlook.com" required>
+                    </div>
+                    <div class="ea-field">
+                        <label class="ea-field__label" for="ea-submission-port">Port</label>
+                        <input class="ea-field__input" type="number" id="ea-submission-port"
+                            value="587" required>
+                    </div>
+                </div>
+
+                <div class="ea-field">
+                    <label class="ea-field__label" for="ea-tls-ssl">TLS / SSL</label>
+                    <input class="ea-field__input" type="text" id="ea-tls-ssl"
+                        value="Enabled" disabled>
+                    <span class="ea-field__hint">Always enabled &mdash; not configurable</span>
+                </div>
+
+                <div class="ea-modal__error" id="ea-modal-error" style="display:none"></div>
+
+                <div class="ea-modal__actions">
+                    <button type="button" class="ea-btn ea-btn--ghost" id="ea-modal-cancel">Cancel</button>
+                    <button type="submit" class="ea-btn ea-btn--primary" id="ea-modal-submit">
+                        <span id="ea-submit-text">Add Address</span>
+                        <span class="ea-btn__spinner" id="ea-submit-spinner" style="display:none"></span>
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- ── Scripts: load order matters ─────────────────────────────── -->
+    <!-- 1. Globals (ThemeManager + ToastManager) -->
+    <script src="/static/globals/global.js"></script>
+
+    <!-- 2. AuthNav MVC -->
+    <script src="/static/globals/authnav/js/models.js"></script>
+    <script src="/static/globals/authnav/js/view.js"></script>
+    <script src="/static/globals/authnav/js/controller.js"></script>
+
+    <!-- 3. Page MVC -->
+    <script src="/static/email-addresses/js/models.js"></script>
+    <script src="/static/email-addresses/js/view.js"></script>
+    <script src="/static/email-addresses/js/controller.js"></script>
+
+</body>
+</html>

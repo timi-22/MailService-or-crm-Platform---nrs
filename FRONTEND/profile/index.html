@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MailService — Profile">
+    <title>Profile — MailService</title>
+
+    <link rel="stylesheet" href="/static/globals/global.css">
+    <link rel="stylesheet" href="/static/globals/authnav/styles.css">
+    <link rel="stylesheet" href="/static/profile/styles.css">
+</head>
+<body>
+
+    <nav class="ms-nav no-print" id="ms-nav" role="navigation" aria-label="Main navigation">
+        <div class="ms-container ms-nav__inner">
+            <div class="ms-nav__brand">
+                <img src="/static/globals/assets/nrs-logo.png" alt="MailService" class="ms-nav__logo" onerror="this.style.display='none'">
+                <div class="ms-nav__divider" aria-hidden="true"></div>
+                <span class="ms-nav__service-name">Mail<span>Service</span></span>
+            </div>
+            <div class="ms-nav__actions" role="toolbar" aria-label="Navigation actions">
+                <div class="ms-nav__dropdown-anchor" id="ms-apps-anchor">
+                    <button class="ms-icon-btn" id="ms-apps-btn" aria-label="Workspace apps" aria-haspopup="true" aria-expanded="false" title="Apps">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="5" cy="5" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="19" cy="5" r="1"/>
+                            <circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>
+                            <circle cx="5" cy="19" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="19" r="1"/>
+                        </svg>
+                    </button>
+                    <div class="ms-dropdown ms-apps-dropdown" id="ms-apps-dropdown" role="menu">
+                        <div class="ms-apps-dropdown__header">Workspace</div>
+                        <div class="ms-apps-grid" id="ms-apps-grid"></div>
+                    </div>
+                </div>
+                <div class="ms-nav__dropdown-anchor" id="ms-profile-anchor">
+                    <button class="ms-icon-btn" id="ms-profile-btn" aria-label="User profile" aria-haspopup="true" aria-expanded="false" title="Profile">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </button>
+                    <div class="ms-dropdown ms-profile-dropdown" id="ms-profile-dropdown" role="menu">
+                        <button class="ms-dropdown__item ms-dropdown__item--danger" id="ms-logout-btn" role="menuitem">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <polyline points="16 17 21 12 16 7"/>
+                                <line x1="21" y1="12" x2="9" y2="12"/>
+                            </svg>
+                            Logout
+                        </button>
+                    </div>
+                </div>
+                <div class="ms-nav__user-info" aria-live="polite">
+                    <span class="ms-nav__user-name" id="ms-user-name">—</span>
+                    <span class="ms-nav__user-email" id="ms-user-email">—</span>
+                </div>
+                <button class="ms-icon-btn ms-theme-toggle" data-theme-toggle aria-label="Toggle theme" title="Toggle theme">
+                    <svg class="th-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                    </svg>
+                    <svg class="th-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main id="app" role="main"></main>
+
+    <!-- Edit Profile Modal -->
+    <div class="pf-overlay" id="pf-edit-modal" role="dialog" aria-modal="true" aria-labelledby="pf-edit-title" style="display:none">
+        <div class="pf-modal">
+            <div class="pf-modal__head">
+                <span class="pf-modal__title" id="pf-edit-title">Edit Profile</span>
+                <button class="pf-modal__close" id="pf-edit-close" aria-label="Close">&times;</button>
+            </div>
+            <form class="pf-modal__body" id="pf-edit-form">
+                <div class="pf-field">
+                    <label class="pf-field__label" for="pf-edit-rank">Rank / Designation</label>
+                    <input class="pf-field__input" type="text" id="pf-edit-rank" placeholder="e.g. Senior Director">
+                </div>
+                <div class="pf-field">
+                    <label class="pf-field__label" for="pf-edit-unit">Unit</label>
+                    <input class="pf-field__input" type="text" id="pf-edit-unit" placeholder="e.g. IT Infrastructure">
+                </div>
+                <div class="pf-field">
+                    <label class="pf-field__label" for="pf-edit-tax-office">Tax Office</label>
+                    <input class="pf-field__input" type="text" id="pf-edit-tax-office" placeholder="e.g. Lagos Mainland">
+                </div>
+                <div class="pf-field">
+                    <label class="pf-field__label" for="pf-edit-head">Head of Unit</label>
+                    <select class="pf-field__input" id="pf-edit-head">
+                        <option value="YES">Yes</option>
+                        <option value="NO">No</option>
+                    </select>
+                </div>
+                <div class="pf-modal__error" id="pf-edit-error" style="display:none"></div>
+                <div class="pf-modal__foot">
+                    <button type="button" class="pf-btn pf-btn--ghost" id="pf-edit-cancel">Cancel</button>
+                    <button type="submit" class="pf-btn pf-btn--primary" id="pf-edit-submit">
+                        <span id="pf-edit-text">Save Changes</span>
+                        <span class="pf-btn__spinner" id="pf-edit-spinner" style="display:none"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Invite User Modal (super admin only) -->
+    <div class="pf-overlay" id="pf-invite-modal" role="dialog" aria-modal="true" aria-labelledby="pf-invite-title" style="display:none">
+        <div class="pf-modal">
+            <div class="pf-modal__head">
+                <span class="pf-modal__title" id="pf-invite-title">Invite New User</span>
+                <button class="pf-modal__close" id="pf-invite-close" aria-label="Close">&times;</button>
+            </div>
+            <form class="pf-modal__body" id="pf-invite-form">
+                <div class="pf-field">
+                    <label class="pf-field__label" for="pf-inv-name">Full Name <span class="pf-required">*</span></label>
+                    <input class="pf-field__input" type="text" id="pf-inv-name" placeholder="e.g. AMAKA OKAFOR" required>
+                </div>
+                <div class="pf-field">
+                    <label class="pf-field__label" for="pf-inv-email">Email Address <span class="pf-required">*</span></label>
+                    <input class="pf-field__input" type="email" id="pf-inv-email" placeholder="e.g. amaka@nrs.gov.ng" required>
+                </div>
+                <div class="pf-field">
+                    <label class="pf-field__label" for="pf-inv-tax-office">Tax Office <span class="pf-required">*</span></label>
+                    <input class="pf-field__input" type="text" id="pf-inv-tax-office" placeholder="e.g. Abuja FCT" required>
+                </div>
+                <div class="pf-field">
+                    <label class="pf-field__label" for="pf-inv-rank">Rank / Designation</label>
+                    <input class="pf-field__input" type="text" id="pf-inv-rank" placeholder="e.g. Director">
+                </div>
+                <div class="pf-field">
+                    <label class="pf-field__label" for="pf-inv-unit">Unit</label>
+                    <input class="pf-field__input" type="text" id="pf-inv-unit" placeholder="e.g. Finance">
+                </div>
+                <div class="pf-field">
+                    <label class="pf-field__label" for="pf-inv-head">Head of Unit</label>
+                    <select class="pf-field__input" id="pf-inv-head">
+                        <option value="NO">No</option>
+                        <option value="YES">Yes</option>
+                    </select>
+                </div>
+                <div class="pf-field">
+                    <label class="pf-field__label pf-field__label--toggle" for="pf-inv-superadmin">
+                        <span>Grant Super Admin Access</span>
+                        <label class="pf-toggle">
+                            <input type="checkbox" id="pf-inv-superadmin" role="switch">
+                            <span class="pf-toggle__track"></span>
+                        </label>
+                    </label>
+                    <span class="pf-field__hint">Super admins can manage system templates and invite users.</span>
+                </div>
+                <div class="pf-modal__error" id="pf-invite-error" style="display:none"></div>
+                <div class="pf-modal__foot">
+                    <button type="button" class="pf-btn pf-btn--ghost" id="pf-invite-cancel">Cancel</button>
+                    <button type="submit" class="pf-btn pf-btn--primary" id="pf-invite-submit">
+                        <span id="pf-invite-text">Send Invite</span>
+                        <span class="pf-btn__spinner" id="pf-invite-spinner" style="display:none"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Account Modal -->
+    <div class="pf-overlay" id="pf-delete-modal" role="dialog" aria-modal="true" aria-labelledby="pf-delete-title" style="display:none">
+        <div class="pf-modal pf-modal--danger">
+            <div class="pf-modal__head pf-modal__head--danger">
+                <span class="pf-modal__title" id="pf-delete-title">Delete Account</span>
+                <button class="pf-modal__close" id="pf-delete-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="pf-modal__body">
+                <div class="pf-delete-warning">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    <p>This action is <strong>permanent and cannot be undone</strong>. Your account and all associated data will be deleted.</p>
+                </div>
+                <div class="pf-field">
+                    <label class="pf-field__label" for="pf-delete-confirm">
+                        Type the following, replacing <em>&lt;your IR number&gt;</em> with your actual IR number:
+                        <code class="pf-delete-phrase" id="pf-delete-phrase">YES, DELETE MY ACCOUNT. IR NO. IS &lt;your IR number&gt;</code>
+                    </label>
+                    <input class="pf-field__input pf-field__input--mono" type="text"
+                        id="pf-delete-confirm"
+                        placeholder="YES, DELETE MY ACCOUNT. IR NO. IS ..."
+                        autocomplete="off" spellcheck="false">
+                </div>
+                <div class="pf-modal__error" id="pf-delete-error" style="display:none"></div>
+                <div class="pf-modal__foot">
+                    <button type="button" class="pf-btn pf-btn--ghost" id="pf-delete-cancel">Cancel</button>
+                    <button type="button" class="pf-btn pf-btn--danger" id="pf-delete-submit" disabled>
+                        <span id="pf-delete-text">Delete My Account</span>
+                        <span class="pf-btn__spinner pf-btn__spinner--white" id="pf-delete-spinner" style="display:none"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/globals/global.js"></script>
+    <script src="/static/globals/authnav/js/models.js"></script>
+    <script src="/static/globals/authnav/js/view.js"></script>
+    <script src="/static/globals/authnav/js/controller.js"></script>
+    <script src="/static/profile/js/models.js"></script>
+    <script src="/static/profile/js/view.js"></script>
+    <script src="/static/profile/js/controller.js"></script>
+
+</body>
+</html>

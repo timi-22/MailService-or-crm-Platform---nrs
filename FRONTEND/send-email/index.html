@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Send Email — MailService</title>
+    <link rel="stylesheet" href="/static/globals/global.css">
+    <link rel="stylesheet" href="/static/globals/authnav/styles.css">
+    <link rel="stylesheet" href="/static/send-email/styles.css">
+</head>
+<body>
+
+<!-- ── AuthNav ─────────────────────────────────────────────────────── -->
+<nav class="ms-nav no-print" id="ms-nav" role="navigation" aria-label="Main navigation">
+    <div class="ms-container ms-nav__inner">
+        <div class="ms-nav__brand">
+            <img src="/static/globals/assets/nrs-logo.png" alt="MailService" class="ms-nav__logo" onerror="this.style.display='none'">
+            <div class="ms-nav__divider" aria-hidden="true"></div>
+            <span class="ms-nav__service-name">Mail<span>Service</span></span>
+        </div>
+        <div class="ms-nav__actions" role="toolbar">
+            <div class="ms-nav__dropdown-anchor" id="ms-apps-anchor">
+                <button class="ms-icon-btn" id="ms-apps-btn" aria-label="Workspace apps" aria-haspopup="true" aria-expanded="false" title="Apps">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="5" cy="5" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="19" cy="5" r="1"/>
+                        <circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>
+                        <circle cx="5" cy="19" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="19" r="1"/>
+                    </svg>
+                </button>
+                <div class="ms-dropdown ms-apps-dropdown" id="ms-apps-dropdown" role="menu">
+                    <div class="ms-apps-dropdown__header">Workspace</div>
+                    <div class="ms-apps-grid" id="ms-apps-grid"></div>
+                </div>
+            </div>
+            <div class="ms-nav__dropdown-anchor" id="ms-profile-anchor">
+                <button class="ms-icon-btn" id="ms-profile-btn" aria-label="User profile" aria-haspopup="true" aria-expanded="false" title="Profile">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                    </svg>
+                </button>
+                <div class="ms-dropdown ms-profile-dropdown" id="ms-profile-dropdown" role="menu">
+                    <button class="ms-dropdown__item ms-dropdown__item--danger" id="ms-logout-btn" role="menuitem">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                        Logout
+                    </button>
+                </div>
+            </div>
+            <div class="ms-nav__user-info" aria-live="polite">
+                <span class="ms-nav__user-name" id="ms-user-name">—</span>
+                <span class="ms-nav__user-email" id="ms-user-email">—</span>
+            </div>
+            <button class="ms-icon-btn ms-theme-toggle" data-theme-toggle aria-label="Toggle theme" title="Toggle theme">
+                <svg class="th-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="5"/>
+                    <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                    <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                </svg>
+                <svg class="th-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+</nav>
+
+<!-- ── Main app shell ────────────────────────────────────────────────── -->
+<main id="app" role="main">
+
+    <!-- STEP INDICATOR -->
+    <div class="se-steps-bar" id="se-steps-bar">
+        <div class="ms-container">
+            <div class="se-steps">
+                <div class="se-step active" data-step="1">
+                    <div class="se-step__num">1</div>
+                    <div class="se-step__label">Setup</div>
+                </div>
+                <div class="se-step__connector"></div>
+                <div class="se-step" data-step="2">
+                    <div class="se-step__num">2</div>
+                    <div class="se-step__label">Recipients</div>
+                </div>
+                <div class="se-step__connector"></div>
+                <div class="se-step" data-step="3">
+                    <div class="se-step__num">3</div>
+                    <div class="se-step__label">Validation</div>
+                </div>
+                <div class="se-step__connector"></div>
+                <div class="se-step" data-step="4">
+                    <div class="se-step__num">4</div>
+                    <div class="se-step__label">Compose</div>
+                </div>
+                <div class="se-step__connector"></div>
+                <div class="se-step" data-step="5">
+                    <div class="se-step__num">5</div>
+                    <div class="se-step__label">Review &amp; Send</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         STEP 1 — SETUP (mode + sender)
+    ═══════════════════════════════════════════════════════════════════ -->
+    <section class="se-panel" id="se-panel-1">
+        <div class="ms-container">
+            <div class="se-panel__head">
+                <h1 class="se-panel__title">Send Email</h1>
+                <p class="se-panel__sub">Choose how you want to send, then select your sender address.</p>
+            </div>
+
+            <!-- Mode cards -->
+            <div class="se-mode-cards">
+                <button class="se-mode-card active" data-mode="single" id="se-mode-single">
+                    <div class="se-mode-card__icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    </div>
+                    <div class="se-mode-card__body">
+                        <div class="se-mode-card__name">Single Email</div>
+                        <div class="se-mode-card__desc">Send to one recipient. Full personalisation, preview and attachments.</div>
+                    </div>
+                    <div class="se-mode-card__check">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                </button>
+                <button class="se-mode-card" data-mode="bulk" id="se-mode-bulk">
+                    <div class="se-mode-card__icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </div>
+                    <div class="se-mode-card__body">
+                        <div class="se-mode-card__name">Bulk Email</div>
+                        <div class="se-mode-card__desc">Send to multiple recipients. Upload CSV/Excel or pick from list. Up to 50,000 per batch.</div>
+                    </div>
+                    <div class="se-mode-card__check">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Sender selector -->
+            <div class="se-section" style="margin-top:var(--sp-8)">
+                <div class="se-section__title">Sender Address</div>
+                <div class="se-sender-list" id="se-sender-list">
+                    <div class="se-loading-row">
+                        <svg class="se-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity=".25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>
+                        Loading senders…
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reply-To (optional) -->
+            <div class="se-section" style="margin-top:var(--sp-5);max-width:480px;">
+                <div class="se-section__title">Reply-To Address <span style="font-weight:400;text-transform:none;letter-spacing:0;font-family:'DM Sans',sans-serif;font-size:0.72rem;color:var(--text-muted);opacity:0.8;">— optional</span></div>
+                <label class="se-label" for="se-reply-to">Reply-To Email</label>
+                <input type="email" id="se-reply-to" class="se-input"
+                       placeholder="replies@yourdomain.com — leave blank to use sender address"
+                       autocomplete="off">
+                <div class="se-hint">When recipients reply to this email, their reply will go to this address. Defaults to the sender address if left blank.</div>
+            </div>
+
+            <div class="se-panel__footer">
+                <div></div>
+                <button class="se-btn se-btn--primary" id="se-step1-next">
+                    Next: Add Recipients
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         STEP 2 — RECIPIENTS
+    ═══════════════════════════════════════════════════════════════════ -->
+    <section class="se-panel hidden" id="se-panel-2">
+        <div class="ms-container">
+            <div class="se-panel__head">
+                <h2 class="se-panel__title">Add Recipients</h2>
+                <p class="se-panel__sub" id="se-recipients-sub">Search recipients, paste emails, or upload a CSV file.</p>
+            </div>
+
+            <!-- Input methods tabs -->
+            <div class="se-input-tabs" id="se-input-tabs">
+                <button class="se-input-tab active" data-input-tab="search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    Search Recipients
+                </button>
+                <button class="se-input-tab" data-input-tab="manual">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+                    Paste / Manual
+                </button>
+                <button class="se-input-tab" data-input-tab="upload">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Upload CSV / Excel
+                </button>
+            </div>
+
+            <!-- Search tab -->
+            <div class="se-input-panel active" id="se-tab-search">
+                <div class="se-search-box">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="search" id="se-recipient-search" class="se-search-input" placeholder="Search by name, TIN, or email…" autocomplete="off">
+                </div>
+                <div class="se-search-results" id="se-search-results"></div>
+            </div>
+
+            <!-- Manual tab -->
+            <div class="se-input-panel hidden" id="se-tab-manual">
+                <div class="se-section__title" style="margin-bottom:var(--sp-2)">Paste or type recipient details</div>
+                <p class="se-hint">One row per recipient. Required: <code>email</code>. Use <strong>Add Column</strong> to add param columns up to <code>@30thparam</code>. Scrolls horizontally for many columns, vertically for many rows.</p>
+                <!-- Scrollable wrapper: horizontal for columns, vertical for rows -->
+                <div class="se-manual-table-wrap">
+                    <div class="se-manual-header" id="se-manual-header">
+                        <div class="se-manual-col">Email <span class="se-req">*</span></div>
+                        <div class="se-manual-col">@1stparam</div>
+                        <div class="se-manual-col">@2ndparam</div>
+                        <div class="se-manual-col">@3rdparam</div>
+                        <div class="se-manual-col se-manual-col--action"></div>
+                    </div>
+                    <div id="se-manual-rows"></div>
+                </div>
+                <div class="se-manual-actions">
+                    <button class="se-btn se-btn--ghost se-btn--sm" id="se-add-manual-row">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Add Row
+                    </button>
+                    <button class="se-btn se-btn--ghost se-btn--sm" id="se-add-manual-col">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="18" rx="1"/><line x1="14" y1="3" x2="14" y2="21"/><line x1="21" y1="12" x2="14" y2="12"/></svg>
+                        Add Column
+                    </button>
+                    <button class="se-btn se-btn--ghost se-btn--sm" id="se-collect-manual-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        Confirm Rows
+                    </button>
+                </div>
+            </div>
+
+            <!-- Upload tab -->
+            <div class="se-input-panel hidden" id="se-tab-upload">
+                <div class="se-upload-zone" id="se-upload-zone">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <p class="se-upload-zone__title">Drop CSV or Excel file here</p>
+                    <p class="se-upload-zone__sub">or <label class="se-upload-link" for="se-file-input">browse files</label></p>
+                    <input type="file" id="se-file-input" accept=".csv,.xls,.xlsx" style="display:none">
+                </div>
+                <div class="se-upload-actions">
+                    <a class="se-btn se-btn--ghost se-btn--sm" id="se-dl-csv-template" href="#" download="recipient_template.csv">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Download CSV Template
+                    </a>
+                </div>
+                <div id="se-upload-preview" class="se-upload-preview hidden"></div>
+            </div>
+
+            <!-- Staged recipients chip list -->
+            <div class="se-staged-section" id="se-staged-section">
+                <div class="se-staged-header">
+                    <span class="se-staged-count" id="se-staged-count">0 recipients staged</span>
+                    <button class="se-btn se-btn--ghost se-btn--sm se-btn--danger-ghost" id="se-clear-staged" style="display:none">Clear all</button>
+                </div>
+                <div class="se-chips" id="se-chips"></div>
+            </div>
+
+            <div class="se-panel__footer">
+                <button class="se-btn se-btn--ghost" data-go-step="1">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    Back
+                </button>
+                <button class="se-btn se-btn--primary" id="se-step2-next">
+                    Validate Recipients
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         STEP 3 — VALIDATION
+    ═══════════════════════════════════════════════════════════════════ -->
+    <section class="se-panel hidden" id="se-panel-3">
+        <div class="ms-container">
+            <div class="se-panel__head">
+                <h2 class="se-panel__title">Email Validation</h2>
+                <p class="se-panel__sub">We check each address before sending. Review results and decide how to proceed.</p>
+            </div>
+
+            <!-- Validation progress -->
+            <div class="se-val-progress" id="se-val-progress">
+                <svg class="se-spinner se-spinner--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity=".25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>
+                <span id="se-val-progress-txt">Validating addresses…</span>
+            </div>
+
+            <!-- Results split view (shown after validation) -->
+            <div class="se-val-results hidden" id="se-val-results">
+                <div class="se-val-summary" id="se-val-summary"></div>
+                <div class="se-val-columns">
+                    <!-- Valid -->
+                    <div class="se-val-col se-val-col--valid">
+                        <div class="se-val-col__head">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            Valid <span class="se-val-badge se-val-badge--valid" id="se-val-valid-count">0</span>
+                        </div>
+                        <div class="se-val-list" id="se-val-valid-list"></div>
+                    </div>
+                    <!-- Invalid -->
+                    <div class="se-val-col se-val-col--invalid">
+                        <div class="se-val-col__head">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                            Invalid <span class="se-val-badge se-val-badge--invalid" id="se-val-invalid-count">0</span>
+                        </div>
+                        <div class="se-val-list" id="se-val-invalid-list"></div>
+                    </div>
+                </div>
+
+                <!-- Override toggle -->
+                <div class="se-override-row" id="se-override-row">
+                    <label class="se-toggle-label">
+                        <input type="checkbox" id="se-override-toggle" class="se-toggle-input">
+                        <span class="se-toggle-track">
+                            <span class="se-toggle-thumb"></span>
+                        </span>
+                        <span class="se-toggle-text">Override — send to invalid addresses anyway</span>
+                    </label>
+                    <span class="se-override-warn" id="se-override-warn" style="display:none">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        Invalid addresses will be included. Delivery failures expected.
+                    </span>
+                </div>
+            </div>
+
+            <div class="se-panel__footer">
+                <button class="se-btn se-btn--ghost" data-go-step="2">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    Back
+                </button>
+                <button class="se-btn se-btn--primary" id="se-step3-next" style="display:none">
+                    Continue to Compose
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         STEP 4 — COMPOSE
+    ═══════════════════════════════════════════════════════════════════ -->
+    <section class="se-panel hidden" id="se-panel-4">
+        <div class="ms-container">
+            <div class="se-panel__head">
+                <h2 class="se-panel__title">Compose Email</h2>
+                <p class="se-panel__sub">Choose a saved template or write your email from scratch. Use <code>@field</code> tokens for personalisation.</p>
+            </div>
+
+            <div class="se-compose-layout">
+                <!-- Left: compose form -->
+                <div class="se-compose-main">
+                    <!-- Template picker -->
+                    <div class="se-section">
+                        <div class="se-section__title">Email Content</div>
+                        <div class="se-template-choice">
+                            <button class="se-template-choice-btn active" data-compose-source="template" id="se-compose-from-tpl">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                From Saved Template
+                            </button>
+                            <button class="se-template-choice-btn" data-compose-source="new" id="se-compose-new">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                Write New Email
+                            </button>
+                        </div>
+
+                        <!-- Template picker list -->
+                        <div id="se-template-picker" class="se-template-picker">
+                            <div class="se-template-picker__search">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="search" id="se-tpl-search" placeholder="Search templates…" class="se-search-input">
+                            </div>
+                            <div class="se-template-picker__list" id="se-tpl-list">
+                                <div class="se-loading-row">
+                                    <svg class="se-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity=".25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>
+                                    Loading templates…
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Subject -->
+                    <div class="se-section">
+                        <label class="se-label" for="se-subject">Email Subject <span class="se-req">*</span></label>
+                        <input type="text" id="se-subject" class="se-input" placeholder="e.g. Assessment Notice for @1stparam — Ref: @2ndparam">
+                        <div class="se-hint">Use <code>@field</code> tokens — they'll be replaced per recipient when sent.</div>
+                    </div>
+
+                    <!-- Body editor (simple contenteditable for compose step) -->
+                    <div class="se-section">
+                        <div class="se-label-row">
+                            <label class="se-label">Email Body <span class="se-req">*</span></label>
+                            <button class="se-btn se-btn--ghost se-btn--sm" id="se-toggle-source-btn">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                                HTML Source
+                            </button>
+                        </div>
+                        <div class="se-compose-editor-wrap">
+                            <div class="se-compose-editor" id="se-body-editor" contenteditable="true" spellcheck="true"></div>
+                            <textarea class="se-compose-source" id="se-body-source" style="display:none"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Available fields reference -->
+                    <div class="se-fields-ref-strip" id="se-fields-ref-strip">
+                        <div class="se-fields-ref-strip__title">Available merge fields — click to insert at cursor</div>
+                        <div class="se-fields-ref-strip__pills" id="se-fields-pills"></div>
+                    </div>
+
+                    <!-- Date format for @today tokens -->
+                    <div class="se-date-format-row">
+                        <label class="se-label" for="se-date-format" style="margin:0;white-space:nowrap;">Date format for @today tokens:</label>
+                        <select class="se-input" id="se-date-format" style="max-width:220px;padding:0.4rem 0.7rem;font-size:0.8rem;"></select>
+                        <script>
+                        (function() {
+                            var sel = document.getElementById('se-date-format');
+                            if (!sel) return;
+                            var d = new Date();
+                            var moA = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                            var moF = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+                            var dd = String(d.getDate()).padStart(2,'0');
+                            var mm = String(d.getMonth()+1).padStart(2,'0');
+                            var yyyy = String(d.getFullYear());
+                            var mon = d.getMonth();
+                            function f(layout) {
+                                var r = '', i = 0;
+                                while (i < layout.length) {
+                                    if (layout.startsWith('January',i))       { r += moF[mon]; i+=7; }
+                                    else if (layout.startsWith('Jan',i))      { r += moA[mon]; i+=3; }
+                                    else if (layout.startsWith('2006',i))     { r += yyyy;     i+=4; }
+                                    else if (layout.startsWith('01',i))       { r += mm;       i+=2; }
+                                    else if (layout.startsWith('02',i))       { r += dd;       i+=2; }
+                                    else                                       { r += layout[i]; i++; }
+                                }
+                                return r;
+                            }
+                            var fmts = [
+                                ['02 Jan 2006',      'dd Mon yyyy'],
+                                ['02 January 2006',  'dd Month yyyy'],
+                                ['02/01/2006',       'dd/mm/yyyy'],
+                                ['01/02/2006',       'mm/dd/yyyy'],
+                                ['2006-01-02',       'yyyy-mm-dd'],
+                                ['January 02, 2006', 'Month dd, yyyy']
+                            ];
+                            sel.innerHTML = fmts.map(function(pair, idx) {
+                                return '<option value="' + pair[0] + '"' + (idx===0?' selected':'') + '>' + f(pair[0]) + ' (' + pair[1] + ')</option>';
+                            }).join('');
+                        })();
+                        </script>
+                    </div>
+
+                    <!-- Attachments -->
+                    <div class="se-section">
+                        <div class="se-section__title">Attachments</div>
+                        <p class="se-hint">Upload files (max 5 MB total per recipient). To include links, paste them directly in the email body.</p>
+                        <div class="se-attachments-area">
+                            <label class="se-attach-upload-btn" for="se-attach-input">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                Upload File
+                                <input type="file" id="se-attach-input" multiple style="display:none" accept="*">
+                            </label>
+                            <div id="se-attach-list" class="se-attach-list"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: preview pane -->
+                <div class="se-compose-preview">
+                    <div class="se-preview-header">
+                        <span class="se-preview-label">Preview</span>
+                        <div class="se-preview-recipient-nav" id="se-preview-nav" style="display:none">
+                            <button class="se-preview-nav-btn" id="se-prev-recipient">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                            </button>
+                            <span id="se-preview-recipient-label">Recipient 1</span>
+                            <button class="se-preview-nav-btn" id="se-next-recipient">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="se-preview-email-chrome">
+                        <div class="se-preview-chrome-bar">
+                            <div class="se-chrome-dot"></div><div class="se-chrome-dot"></div><div class="se-chrome-dot"></div>
+                            <span class="se-chrome-subject" id="se-preview-subject-line">Subject line</span>
+                        </div>
+                        <div class="se-preview-body" id="se-preview-body">
+                            <div class="se-preview-placeholder">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:2.5rem;height:2.5rem;opacity:0.25;"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                <p>Your email preview will appear here</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="se-panel__footer">
+                <button class="se-btn se-btn--ghost" data-go-step="3">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    Back
+                </button>
+                <button class="se-btn se-btn--primary" id="se-step4-next">
+                    Review &amp; Send
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         STEP 5 — REVIEW & SEND
+    ═══════════════════════════════════════════════════════════════════ -->
+    <section class="se-panel hidden" id="se-panel-5">
+        <div class="ms-container">
+            <div class="se-panel__head">
+                <h2 class="se-panel__title">Review &amp; Send</h2>
+                <p class="se-panel__sub">Final check before dispatch. You can still edit individual emails below.</p>
+            </div>
+
+            <!-- Summary card -->
+            <div class="se-review-summary" id="se-review-summary"></div>
+
+            <!-- Per-recipient review list -->
+            <div class="se-review-list-header">
+                <span id="se-review-count">0 emails ready to send</span>
+                <input type="search" class="se-search-input" id="se-review-search" placeholder="Filter recipients…" style="max-width:280px;">
+            </div>
+            <div class="se-review-list" id="se-review-list"></div>
+
+            <!-- Send button -->
+            <div class="se-send-action" id="se-send-action">
+                <div class="se-send-action__note">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    Emails will be dispatched in batches. Do not close this tab while sending is in progress.
+                </div>
+                <button class="se-btn se-btn--send" id="se-send-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    Review Complete — Send <span id="se-send-count-label">0</span> Email(s)
+                </button>
+            </div>
+
+            <!-- ── SENDING PROGRESS (shown after dispatch) ── -->
+            <div class="se-dispatch hidden" id="se-dispatch">
+                <div class="se-dispatch__warning">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    <strong>Email Sending in Progress.</strong> Do not close the tab, close the browser, or turn off your internet connection.
+                </div>
+
+                <!-- Progress bar -->
+                <div class="se-progress-wrap">
+                    <div class="se-progress-bar-outer">
+                        <div class="se-progress-bar-inner" id="se-progress-bar"></div>
+                    </div>
+                    <div class="se-progress-stats">
+                        <span id="se-progress-sent">0 sent</span>
+                        <span id="se-progress-pct">0%</span>
+                        <span id="se-progress-remaining">— remaining</span>
+                    </div>
+                </div>
+
+                <!-- Status counters -->
+                <div class="se-status-counters" id="se-status-counters">
+                    <div class="se-status-counter se-status-counter--sent">
+                        <div class="se-status-counter__val" id="sc-sent">0</div>
+                        <div class="se-status-counter__label">Sent</div>
+                    </div>
+                    <div class="se-status-counter se-status-counter--deferred">
+                        <div class="se-status-counter__val" id="sc-deferred">0</div>
+                        <div class="se-status-counter__label">Deferred</div>
+                    </div>
+                    <div class="se-status-counter se-status-counter--bounced-hard">
+                        <div class="se-status-counter__val" id="sc-bounced-hard">0</div>
+                        <div class="se-status-counter__label">Bounced (Hard)</div>
+                    </div>
+                    <div class="se-status-counter se-status-counter--bounced-soft">
+                        <div class="se-status-counter__val" id="sc-bounced-soft">0</div>
+                        <div class="se-status-counter__label">Bounced (Soft)</div>
+                    </div>
+                    <div class="se-status-counter se-status-counter--rejected">
+                        <div class="se-status-counter__val" id="sc-rejected">0</div>
+                        <div class="se-status-counter__label">Rejected</div>
+                    </div>
+                </div>
+
+                <!-- SSE log stream -->
+                <div class="se-sse-log-header">
+                    <span class="se-sse-log-title">Live Delivery Log</span>
+                    <span class="se-sse-log-note">Latest 10,000 entries</span>
+                </div>
+                <div class="se-sse-log" id="se-sse-log" aria-live="polite" aria-label="Email delivery log"></div>
+
+                <!-- Done banner -->
+                <div class="se-done-banner hidden" id="se-done-banner">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    <div>
+                        <strong>Dispatch complete!</strong>
+                        <span id="se-done-summary"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="se-panel__footer" id="se-step5-footer">
+                <button class="se-btn se-btn--ghost" data-go-step="4" id="se-back-to-compose-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    Back to Compose
+                </button>
+                <button class="se-btn se-btn--primary hidden" id="se-new-dispatch-btn" onclick="location.reload()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    New Dispatch
+                </button>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- Individual email edit modal -->
+<div class="se-modal-backdrop" id="se-edit-backdrop"></div>
+<div class="se-edit-modal" id="se-edit-modal" role="dialog" aria-modal="true" aria-labelledby="se-edit-modal-title" aria-hidden="true">
+    <div class="se-edit-modal__header">
+        <h3 class="se-edit-modal__title" id="se-edit-modal-title">Edit Email</h3>
+        <button class="se-edit-modal__close" id="se-edit-modal-close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+    </div>
+    <div class="se-edit-modal__body">
+        <div class="se-field">
+            <label class="se-label" for="se-edit-subject">Subject</label>
+            <input type="text" id="se-edit-subject" class="se-input">
+        </div>
+        <div class="se-field" style="margin-top:var(--sp-4)">
+            <label class="se-label">Body</label>
+            <div class="se-compose-editor" id="se-edit-body" contenteditable="true" style="min-height:300px;"></div>
+        </div>
+    </div>
+    <div class="se-edit-modal__footer">
+        <button class="se-btn se-btn--ghost" id="se-edit-cancel">Cancel</button>
+        <button class="se-btn se-btn--primary" id="se-edit-save">Save Changes</button>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="/static/globals/global.js"></script>
+<script src="/static/globals/authnav/js/models.js"></script>
+<script src="/static/globals/authnav/js/view.js"></script>
+<script src="/static/globals/authnav/js/controller.js"></script>
+
+<script src="/static/send-email/js/models.js"></script>
+<script src="/static/send-email/js/view.js"></script>
+<script src="/static/send-email/js/controller.js"></script>
+</body>
+</html>

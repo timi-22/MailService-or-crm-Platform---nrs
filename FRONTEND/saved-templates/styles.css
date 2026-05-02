@@ -46,10 +46,10 @@ body { font-family: 'DM Sans', sans-serif; }
     z-index: 50;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    background: rgba(255,255,255,0.85);
+    /* background: rgba(255,255,255,0.85); */
     transition: background 0.3s;
 }
-[data-theme="dark"] .st-page-header { background: rgba(12,13,16,0.88); }
+/* [data-theme="dark"] .st-page-header { background: rgba(12,13,16,0.88); } */
 
 .st-page-header__inner {
     display: flex;

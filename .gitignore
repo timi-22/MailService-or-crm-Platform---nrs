@@ -1,0 +1,10 @@
+# .gitignore
+.env
+.env.local
+.env.docker
+*.log
+tmp/
+vendor/
+.idea/
+.vscode/
+email-service

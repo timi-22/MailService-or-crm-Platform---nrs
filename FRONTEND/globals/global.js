@@ -236,10 +236,33 @@ const AuthManager = (() => {
         return true;
     }
 
+    // File upload — never sets Content-Type, lets browser handle multipart boundary.
+    // Use for FormData uploads. Handles 401 refresh like authFetch.
+    async function authUpload(url, formData, _isRetry) {
+        const token = getAccessToken();
+        const res = await fetch(url, {
+            method: 'POST',
+            body: formData,
+            headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+        });
+
+        if (res.status === 401 && !_isRetry) {
+            const ok = await _refresh();
+            if (ok) return authUpload(url, formData, true);
+            redirectToLogin();
+            throw new Error('Session expired. Please sign in again.');
+        }
+        if (res.status === 401 && _isRetry) {
+            redirectToLogin();
+            throw new Error('Session expired. Please sign in again.');
+        }
+        return res;
+    }
+
     return {
         getAccessToken, getRefreshToken, getUser,
         isAuthenticated, saveTokens, clearTokens,
-        redirectToLogin, authFetch, authRequest,
+        redirectToLogin, authFetch, authRequest, authUpload,
         logout, requireAuth,
     };
 })();

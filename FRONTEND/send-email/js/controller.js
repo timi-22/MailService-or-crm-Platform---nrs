@@ -9,20 +9,19 @@ const SendEmailController = (() => {
     const M = SendEmailModel;
     const V = SendEmailView;
 
-    let _previewIdx    = 0;   // which recipient is previewed in step 4
+    let _previewIdx    = 0;
     let _previewTimer  = null;
-    let _editingEmail  = null; // which recipient is being edited in step 5
+    let _editingEmail  = null;
 
-    // ─────────────────────────────────────────────────────────────────
-    // INIT
-    // ─────────────────────────────────────────────────────────────────
+    // Emails the user explicitly clicked "Delete" on in Step 3.
+    // These are excluded ALWAYS — even when override is ON.
+    let _deletedInvalids = new Set();
+
+    // ─── INIT ─────────────────────────────────────────────────────────
     async function init() {
         V.goToStep(1);
-
-        // Populate date format select with today's real dates
         _populateDateFormats();
 
-        // Parallel data load
         const [senders, templates, fields] = await Promise.all([
             M.fetchSenders(), M.fetchTemplates(), M.fetchMergeFields(),
         ]);
@@ -30,7 +29,6 @@ const SendEmailController = (() => {
         V.renderSenders(senders, null);
         V.renderTemplateList(templates, null, '');
         V.renderMergeFields(fields);
-
         _bindAll();
     }
 
@@ -66,25 +64,17 @@ const SendEmailController = (() => {
         ).join('');
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    // BINDINGS
-    // ─────────────────────────────────────────────────────────────────
+    // ─── BINDINGS ─────────────────────────────────────────────────────
     function _bindAll() {
-        _bindStep1();
-        _bindStep2();
-        _bindStep3();
-        _bindStep4();
-        _bindStep5();
-        _bindEditModal();
+        _bindStep1(); _bindStep2(); _bindStep3();
+        _bindStep4(); _bindStep5(); _bindEditModal();
     }
 
     // ── Step 1 ────────────────────────────────────────────────────────
     function _bindStep1() {
-        // Mode cards
         document.getElementById('se-mode-single')?.addEventListener('click', () => _setMode('single'));
         document.getElementById('se-mode-bulk')?.addEventListener('click',   () => _setMode('bulk'));
 
-        // Sender selection (event delegation on list)
         document.getElementById('se-sender-list')?.addEventListener('click', e => {
             const item = e.target.closest('.se-sender-item');
             if (!item) return;
@@ -96,12 +86,9 @@ const SendEmailController = (() => {
             );
         });
 
-        // Next
         document.getElementById('se-step1-next')?.addEventListener('click', () => {
             if (!M.get('selectedSender')) { _toast('Please select a sender address.', 'warn'); return; }
-            // Capture optional reply-to
-            const replyTo = document.getElementById('se-reply-to')?.value.trim() || '';
-            M.set('replyTo', replyTo);
+            M.set('replyTo', document.getElementById('se-reply-to')?.value.trim() || '');
             V.goToStep(2);
         });
     }
@@ -113,10 +100,9 @@ const SendEmailController = (() => {
     }
 
     // ── Step 2 ────────────────────────────────────────────────────────
-    let _searchResultsCache = {}; // email → full recipient object
+    let _searchResultsCache = {};
 
     function _bindStep2() {
-        // Tab switching
         document.getElementById('se-input-tabs')?.addEventListener('click', e => {
             const tab = e.target.closest('.se-input-tab');
             if (!tab) return;
@@ -126,7 +112,6 @@ const SendEmailController = (() => {
             document.getElementById(`se-tab-${tab.dataset.inputTab}`)?.classList.remove('hidden');
         });
 
-        // Search with debounce — stores full objects in cache
         let _searchTimer;
         document.getElementById('se-recipient-search')?.addEventListener('input', e => {
             clearTimeout(_searchTimer);
@@ -134,18 +119,15 @@ const SendEmailController = (() => {
             if (!q) { document.getElementById('se-search-results').innerHTML = ''; return; }
             _searchTimer = setTimeout(async () => {
                 const results = await M.searchRecipients(q);
-                // Cache full objects so we can use all params when adding
                 results.forEach(r => { _searchResultsCache[r.email] = r; });
                 V.renderSearchResults(results);
             }, 300);
         });
 
-        // Add from search results — use full cached object
         document.getElementById('se-search-results')?.addEventListener('click', e => {
             const btn = e.target.closest('[data-add-recipient]');
             if (!btn) return;
             const email = btn.dataset.addRecipient;
-            // Use full cached object (has all params), fall back to email-only
             const fullRecipient = _searchResultsCache[email] || { email };
             if (M.addRecipient(fullRecipient)) {
                 btn.textContent = '✓ Added';
@@ -154,12 +136,10 @@ const SendEmailController = (() => {
             }
         });
 
-        // Manual entry
         document.getElementById('se-add-manual-row')?.addEventListener('click', _addManualRow);
         document.getElementById('se-add-manual-col')?.addEventListener('click', _addManualCol);
         document.getElementById('se-collect-manual-btn')?.addEventListener('click', _collectManualRows);
 
-        // CSV upload
         document.getElementById('se-file-input')?.addEventListener('change', e => {
             const file = e.target.files[0];
             if (!file) return;
@@ -169,7 +149,6 @@ const SendEmailController = (() => {
                 rows.forEach(r => M.addRecipient(r));
                 V.renderChips(M.get('stagedRecipients'));
                 _toast(`${rows.length} recipients imported from CSV.`, 'ok');
-                // Preview
                 const prev = document.getElementById('se-upload-preview');
                 if (prev) {
                     prev.classList.remove('hidden');
@@ -179,7 +158,6 @@ const SendEmailController = (() => {
             reader.readAsText(file);
         });
 
-        // Upload zone drag-drop
         const zone = document.getElementById('se-upload-zone');
         zone?.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
         zone?.addEventListener('dragleave', () => zone.classList.remove('drag'));
@@ -191,7 +169,6 @@ const SendEmailController = (() => {
             );
         });
 
-        // Chips: remove
         document.getElementById('se-chips')?.addEventListener('click', e => {
             const btn = e.target.closest('[data-remove-chip]');
             if (!btn) return;
@@ -199,23 +176,45 @@ const SendEmailController = (() => {
             V.renderChips(M.get('stagedRecipients'));
         });
 
-        // Clear all
         document.getElementById('se-clear-staged')?.addEventListener('click', () => {
             M.clearStaged();
             V.renderChips([]);
         });
 
-        // Back / Next
+        // Generate CSV template download
+        const csvLink = document.getElementById('se-dl-csv-template');
+        if (csvLink) {
+            const headers = ['email', ...PARAM_ORDINALS.slice(1).map(o => o + 'param')];
+            const sampleRow = [
+                'john@example.com',
+                'JOHN DOE ENTERPRISES LTD', '12345678-0001', 'Lagos Mainland',
+                '12 Broad St, Lagos', 'January 2025', 'NGN 450,000.00',
+                '30 Apr 2026', 'REF-2026-04-9821', 'Senior Director', 'IT Infrastructure',
+                ...Array.from({length: 19}, (_, i) => 'value' + (i + 12))
+            ];
+            const csv = headers.join(',') + '\n' + sampleRow.map(v => 
+                v.includes(',') ? '"' + v + '"' : v
+            ).join(',') + '\n';
+            const blob = new Blob([csv], { type: 'text/csv' });
+            csvLink.href = URL.createObjectURL(blob);
+            csvLink.download = 'recipient_template.csv';
+        }
+
         document.querySelector('[data-go-step="1"]')?.addEventListener('click', () => V.goToStep(1));
         document.getElementById('se-step2-next')?.addEventListener('click', async () => {
             const staged = M.get('stagedRecipients');
             if (!staged.length) { _toast('Add at least one recipient.', 'warn'); return; }
+
+            // Reset deleted-invalids for this new validation pass
+            _deletedInvalids = new Set();
+
             V.goToStep(3);
             V.showValidating();
             const emails = staged.map(r => r.email);
             const result = await M.validateRecipients(emails);
             if (result.success) {
                 V.renderValidationResults(result.valid || [], result.invalid || []);
+                _updateStep3Count();
             } else {
                 _toast('Validation failed. Please try again.', 'error');
             }
@@ -223,8 +222,8 @@ const SendEmailController = (() => {
     }
 
     function _addManualRow() {
-        const rows    = document.getElementById('se-manual-rows');
-        const header  = document.getElementById('se-manual-header');
+        const rows = document.getElementById('se-manual-rows');
+        const header = document.getElementById('se-manual-header');
         if (!rows || !header) return;
         const colCount = header.querySelectorAll('.se-manual-col:not(.se-manual-col--action)').length;
         const row = document.createElement('div');
@@ -247,15 +246,11 @@ const SendEmailController = (() => {
         if (currentCols >= 31) { _toast('Maximum 30 param columns reached.', 'warn'); return; }
         const ordinal = PARAM_ORDINALS[currentCols];
         if (!ordinal) return;
-
-        // Add header col
         const actionCol = header.querySelector('.se-manual-col--action');
         const hCol = document.createElement('div');
         hCol.className = 'se-manual-col';
         hCol.textContent = `@${ordinal}param`;
         header.insertBefore(hCol, actionCol);
-
-        // Add input to each row
         rows?.querySelectorAll('.se-manual-row').forEach(row => {
             const removeBtn = row.querySelector('.se-manual-remove');
             const inp = document.createElement('input');
@@ -279,54 +274,112 @@ const SendEmailController = (() => {
         if (added) _toast(`${added} row${added !== 1 ? 's' : ''} added.`, 'ok');
     }
 
-    // ── Step 3 ────────────────────────────────────────────────────────
+    // ── Step 3 — Validation ───────────────────────────────────────────
+    //
+    // Three actions:
+    //   Delete   — permanently removes email. Override can't bring it back.
+    //   Override — toggles whether remaining invalid emails are included.
+    //   Continue — builds finalRecipients based on override state.
+    //
     function _bindStep3() {
         document.querySelector('[data-go-step="2"]')?.addEventListener('click', () => V.goToStep(2));
 
-        // Delete invalid from validation list
+        // ── Delete invalid ────────────────────────────────────────────
+        // Permanently removes from staged. Override can never bring it back.
         document.getElementById('se-val-invalid-list')?.addEventListener('click', e => {
             const btn = e.target.closest('[data-delete-invalid]');
             if (!btn) return;
-            M.removeRecipient(btn.dataset.deleteInvalid);
+            const email = btn.dataset.deleteInvalid;
+
+            _deletedInvalids.add(email);
+            M.removeRecipient(email);
+
+            const invalids = M.get('invalidEmails').filter(v => v.email !== email);
+            M.set('invalidEmails', invalids);
+
             btn.closest('.se-val-item')?.remove();
             V.renderChips(M.get('stagedRecipients'));
-            const newCount = document.querySelectorAll('.se-val-item--invalid').length;
+
             const el = document.getElementById('se-val-invalid-count');
-            if (el) el.textContent = newCount;
+            if (el) el.textContent = invalids.length;
+
+            _updateStep3Count();
         });
 
-        // Override toggle
+        // ── Override toggle ───────────────────────────────────────────
         document.getElementById('se-override-toggle')?.addEventListener('change', e => {
             M.set('overrideInvalid', e.target.checked);
             document.getElementById('se-override-warn')?.style.setProperty(
                 'display', e.target.checked ? '' : 'none'
             );
+
+            // Visual feedback on invalid items
+            document.querySelectorAll('.se-val-item--invalid').forEach(item => {
+                if (e.target.checked) {
+                    item.style.opacity = '1';
+                    item.style.textDecoration = 'none';
+                } else {
+                    item.style.opacity = '0.45';
+                    item.style.textDecoration = 'line-through';
+                }
+            });
+
+            _updateStep3Count();
         });
 
-        // Continue to compose
+        // ── Continue to compose ───────────────────────────────────────
         document.getElementById('se-step3-next')?.addEventListener('click', () => {
-            M.buildFinalRecipients();
+            const final = _buildFinalFromStep3();
+
+            if (!final.length) {
+                _toast('No recipients to send to. Add more or enable override.', 'warn');
+                return;
+            }
+
+            M.set('finalRecipients', final);
             _previewIdx = 0;
             V.goToStep(4);
             _schedulePreview();
-            V.updateRecipientNav(_previewIdx, M.get('finalRecipients').length);
+            V.updateRecipientNav(_previewIdx, final.length);
         });
+    }
+
+    // Compute the final list based on current override state + deleted set.
+    // Used by both the Continue button and the count display.
+    function _buildFinalFromStep3() {
+        const staged   = M.get('stagedRecipients');
+        const override = M.get('overrideInvalid');
+
+        if (override) {
+            // Override ON: all staged EXCEPT explicitly deleted ones
+            return staged.filter(r => !_deletedInvalids.has(r.email));
+        } else {
+            // Override OFF: only valid emails, minus deleted
+            const validSet = new Set((M.get('validatedEmails') || []).map(v => v.email));
+            return staged.filter(r => validSet.has(r.email) && !_deletedInvalids.has(r.email));
+        }
+    }
+
+    // Update the Continue button to show how many emails will be sent
+    function _updateStep3Count() {
+        const count = _buildFinalFromStep3().length;
+        const btn = document.getElementById('se-step3-next');
+        if (btn) {
+            btn.textContent = `Continue to Compose (${count} email${count !== 1 ? 's' : ''})`;
+        }
     }
 
     // ── Step 4 ────────────────────────────────────────────────────────
     function _bindStep4() {
         document.querySelector('[data-go-step="3"]')?.addEventListener('click', () => V.goToStep(3));
 
-        // Template source toggle
         document.getElementById('se-compose-from-tpl')?.addEventListener('click', () => _setComposeSource('template'));
         document.getElementById('se-compose-new')?.addEventListener('click',       () => _setComposeSource('new'));
 
-        // Template search
         document.getElementById('se-tpl-search')?.addEventListener('input', e => {
             V.renderTemplateList(M.get('templates'), M.get('selectedTemplateId'), e.target.value);
         });
 
-        // Template selection
         document.getElementById('se-tpl-list')?.addEventListener('click', e => {
             const item = e.target.closest('.se-tpl-item');
             if (!item) return;
@@ -342,19 +395,16 @@ const SendEmailController = (() => {
             _schedulePreview();
         });
 
-        // Subject input
         document.getElementById('se-subject')?.addEventListener('input', e => {
             M.set('subject', e.target.value);
             _schedulePreview();
         });
 
-        // Body editor
         document.getElementById('se-body-editor')?.addEventListener('input', () => {
             M.set('bodyHtml', V.getBodyHTML());
             _schedulePreview();
         });
 
-        // HTML source toggle
         document.getElementById('se-toggle-source-btn')?.addEventListener('click', () => {
             const editor = document.getElementById('se-body-editor');
             const source = document.getElementById('se-body-source');
@@ -373,7 +423,6 @@ const SendEmailController = (() => {
             }
         });
 
-        // Field pill insert
         document.getElementById('se-fields-ref-strip')?.addEventListener('click', e => {
             const pill = e.target.closest('.se-field-pill');
             if (!pill) return;
@@ -393,13 +442,11 @@ const SendEmailController = (() => {
             _schedulePreview();
         });
 
-        // Date format change
         document.getElementById('se-date-format')?.addEventListener('change', e => {
             M.set('dateFormat', e.target.value);
             _schedulePreview();
         });
 
-        // Global attachments
         document.getElementById('se-attach-input')?.addEventListener('change', e => {
             Array.from(e.target.files).forEach(file => {
                 const result = M.addGlobalAttachment(file);
@@ -416,7 +463,6 @@ const SendEmailController = (() => {
             V.renderGlobalAttachments(M.get('globalAttachments'), M.MAX_GLOBAL_BYTES);
         });
 
-        // Preview nav
         document.getElementById('se-prev-recipient')?.addEventListener('click', () => {
             const list = _previewList();
             if (!list.length) return;
@@ -432,7 +478,6 @@ const SendEmailController = (() => {
             V.updateRecipientNav(_previewIdx, list.length);
         });
 
-        // Next: Review & Send
         document.getElementById('se-step4-next')?.addEventListener('click', () => {
             const subject = (document.getElementById('se-subject')?.value || '').trim();
             const body    = V.getBodyHTML().trim();
@@ -486,9 +531,7 @@ const SendEmailController = (() => {
     function _bindStep5() {
         document.querySelector('[data-go-step="4"]')?.addEventListener('click', () => V.goToStep(4));
 
-        // New Dispatch — reset everything and go back to step 1
         document.getElementById('se-new-dispatch-btn')?.addEventListener('click', () => {
-            // Reset all model state
             M.set('mode', 'single');
             M.set('selectedSender', null);
             M.set('replyTo', '');
@@ -507,8 +550,8 @@ const SendEmailController = (() => {
             M.set('jobId', null);
             M.set('jobTotal', 0);
             M.set('sseStats', { sent:0, deferred:0, bounced_hard:0, bounced_soft:0, rejected:0 });
+            _deletedInvalids = new Set();
 
-            // Reset UI state
             document.getElementById('se-reply-to') && (document.getElementById('se-reply-to').value = '');
             document.getElementById('se-subject') && (document.getElementById('se-subject').value = '');
             document.getElementById('se-recipient-search') && (document.getElementById('se-recipient-search').value = '');
@@ -519,14 +562,16 @@ const SendEmailController = (() => {
             document.getElementById('se-send-action')?.classList.remove('hidden');
             document.getElementById('se-step5-footer')?.classList.remove('hidden');
 
-            // Re-render senders with nothing selected
+            // Reset override checkbox
+            const ovToggle = document.getElementById('se-override-toggle');
+            if (ovToggle) ovToggle.checked = false;
+            document.getElementById('se-override-warn')?.style.setProperty('display', 'none');
+
             V.renderSenders(M.get('senders'), null);
             V.renderChips([]);
-
             V.goToStep(1);
         });
 
-        // Review search filter
         document.getElementById('se-review-search')?.addEventListener('input', e => {
             const q = e.target.value.toLowerCase();
             const all = M.get('finalRecipients');
@@ -538,9 +583,7 @@ const SendEmailController = (() => {
             V.renderReviewList(filtered, M);
         });
 
-        // Review list: edit / remove / per-recipient attachment
         document.getElementById('se-review-list')?.addEventListener('click', e => {
-            // Edit
             const editBtn = e.target.closest('[data-edit-email]');
             if (editBtn) {
                 const email = editBtn.dataset.editEmail;
@@ -553,7 +596,6 @@ const SendEmailController = (() => {
                 V.openEditModal(email, subject, body);
                 return;
             }
-            // Remove from list
             const removeBtn = e.target.closest('[data-remove-review]');
             if (removeBtn) {
                 M.removeFinalRecipient(removeBtn.dataset.removeReview);
@@ -561,7 +603,6 @@ const SendEmailController = (() => {
                 V.renderReviewSummary(M);
                 return;
             }
-            // Remove per-recipient attachment chip
             const removeAtt = e.target.closest('[data-remove-recip-att]');
             if (removeAtt) {
                 M.removeRecipientAttachment(removeAtt.dataset.removeRecipAtt, removeAtt.dataset.attName);
@@ -570,7 +611,6 @@ const SendEmailController = (() => {
             }
         });
 
-        // Per-recipient file upload (delegated)
         document.getElementById('se-review-list')?.addEventListener('change', e => {
             const input = e.target.closest('.se-recip-file-input');
             if (!input) return;
@@ -583,10 +623,8 @@ const SendEmailController = (() => {
             input.value = '';
         });
 
-        // Send button
         document.getElementById('se-send-btn')?.addEventListener('click', _handleSend);
 
-        // Date format change in review re-renders list
         document.getElementById('se-date-format')?.addEventListener('change', () => {
             if (M.get('currentStep') === 5) {
                 V.renderReviewList(M.get('finalRecipients'), M);
@@ -594,6 +632,42 @@ const SendEmailController = (() => {
         });
     }
 
+    // ── Attachments upload ────────────────────────────────────────────
+    async function _uploadAttachments(jobId) {
+        const globalAtts = M.get('globalAttachments');
+        const perRecip   = M.get('perRecipientAttachments');
+
+        const allFiles = [];
+        globalAtts.forEach(a => { if (a.file) allFiles.push(a.file); });
+        Object.values(perRecip).forEach(arr => {
+            arr.forEach(a => { if (a.file) allFiles.push(a.file); });
+        });
+
+        if (allFiles.length === 0) return [];
+
+        const formData = new FormData();
+        allFiles.forEach(file => formData.append('files[]', file));
+        if (jobId) formData.append('job_id', jobId);
+
+        try {
+            const res = await AuthManager.authUpload(
+                '/api/v1/send-email/upload-attachments',
+                formData
+            );
+            const json = await res.json();
+            if (!json.success) {
+                _toast('Attachment upload failed: ' + (json.message || 'Unknown error'), 'error');
+                return [];
+            }
+            return (json.attachments || []).map(a => a.id);
+        } catch (err) {
+            console.error('[SendEmail] Attachment upload error:', err);
+            _toast('Failed to upload attachments. ' + err.message, 'error');
+            return [];
+        }
+    }
+
+    // ── Dispatch ──────────────────────────────────────────────────────
     async function _handleSend() {
         const final = M.get('finalRecipients');
         if (!final.length) { _toast('No recipients to send to.', 'warn'); return; }
@@ -602,23 +676,22 @@ const SendEmailController = (() => {
         const body    = M.get('bodyHtml');
         if (!subject || !body) { _toast('Subject and body are required.', 'warn'); return; }
 
-        // Generate job ID client-side
         const jobId = `job_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`;
         M.set('jobId', jobId);
         M.set('jobTotal', final.length);
 
-        // Build batches
-        const batches = M.buildBatches(jobId);
-
-        // Transition to sending UI
         V.showDispatch();
         M.set('currentStep', 5);
 
-        // Dispatch first batch to get SSE URL, then open SSE stream
+        const attachmentIds = await _uploadAttachments(jobId);
+
+        const batches = M.buildBatches(jobId);
         const firstBatch = batches[0];
+
         const dispatchResult = await M.dispatch({
             ...firstBatch,
-            reply_to: M.get('replyTo') || M.get('selectedSender')?.address || '',
+            reply_to:       M.get('replyTo') || M.get('selectedSender')?.address || '',
+            attachment_ids: attachmentIds,
         });
 
         if (!dispatchResult.success) {
@@ -626,14 +699,14 @@ const SendEmailController = (() => {
             return;
         }
 
-        // SSE stream
         const sseUrl = dispatchResult.sse_url ||
             `/api/v1/send-email/stream/${jobId}?total=${final.length}`;
         _streamSSE(sseUrl);
     }
 
     function _streamSSE(url) {
-        const es  = new EventSource(url);
+        const sep = url.includes('?') ? '&' : '?';
+        const es = new EventSource(url + sep + 'token=' + encodeURIComponent(AuthManager.getAccessToken()));
         const stats = M.get('sseStats');
 
         es.onmessage = e => {

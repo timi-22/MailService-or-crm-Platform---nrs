@@ -15,11 +15,12 @@ const TemplatesController = (() => {
         TemplatesView.renderPage();
 
         // Load data in parallel (including superadmin check)
-        const [templates, mergeFields, adminRes] = await Promise.all([
+        const [templates, mergeFields] = await Promise.all([
             TemplatesModel.fetchTemplates('all'),
             TemplatesModel.fetchMergeFields(),
-            fetch('/api/v1/auth/is-superadmin', { credentials: 'include' }).then(r => r.json()).catch(() => ({ is_superadmin: false })),
         ]);
+
+        const adminRes = await AuthManager.authRequest('/api/v1/auth/is-superadmin').catch(() => ({ is_superadmin: false }));
 
         // Show system scope option if superadmin
         const isSuperAdmin = adminRes?.is_superadmin === true;

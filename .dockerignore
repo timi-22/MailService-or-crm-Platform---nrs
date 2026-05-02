@@ -1,0 +1,13 @@
+# .dockerignore
+.git
+.env
+.env.local
+.env.example
+.env.docker
+*.md
+*.log
+logs/
+tmp/
+vendor/
+.vscode/
+.idea/

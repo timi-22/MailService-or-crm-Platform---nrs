@@ -708,6 +708,7 @@ const SendEmailController = (() => {
         const sep = url.includes('?') ? '&' : '?';
         const es = new EventSource(url + sep + 'token=' + encodeURIComponent(AuthManager.getAccessToken()));
         const stats = M.get('sseStats');
+        let _doneReceived = false;
 
         es.onmessage = e => {
             let data;
@@ -726,6 +727,7 @@ const SendEmailController = (() => {
                 V.appendLogEntry(data);
             }
             else if (data.type === 'done') {
+                _doneReceived = true;
                 es.close();
                 V.updateProgress(data.total, data.total);
                 V.showDoneBanner(stats);
@@ -734,7 +736,11 @@ const SendEmailController = (() => {
 
         es.onerror = () => {
             es.close();
-            _toast('Connection lost. Check server logs.', 'error');
+            // Only toast if we never received the done event — otherwise it's
+            // just the normal close after job completion.
+            if (!_doneReceived) {
+                _toast('Connection lost. Check server logs.', 'error');
+            }
         };
     }
 

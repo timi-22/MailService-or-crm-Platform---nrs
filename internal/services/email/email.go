@@ -77,6 +77,15 @@ func New(
 	}
 }
 
+// publicresolver, bypassing local machine's dns rather local settings.
+var publicResolver = &net.Resolver{
+	PreferGo: true,
+	Dial: func(ctx context.Context, network, address string) (net.Conn, error) {
+		d := net.Dialer{Timeout: 5 * time.Second}
+		return d.DialContext(ctx, network, "8.8.8.8:53")
+	},
+}
+
 // ─── Senders ──────────────────────────────────────────────────────────────────
 
 // ListSenders returns SMTP credentials for the current user.
@@ -184,13 +193,13 @@ func validateSingleEmail(ctx context.Context, logRepo *email_log_repo.Repository
 	}
 
 	// ── 3. DNS existence check ────────────────────────────────────────────
-	addrs, err := net.LookupHost(domain)
+	addrs, err := publicResolver.LookupHost(ctx, domain)
 	if err != nil || len(addrs) == 0 {
 		return validationResult{idx: idx, email: email, ok: false, reason: "dns doesn't exist", code: 553}
 	}
 
 	// ── 4. MX record check ────────────────────────────────────────────────
-	mxRecords, err := net.LookupMX(domain)
+	mxRecords, err := publicResolver.LookupMX(ctx, domain)
 	if err != nil || len(mxRecords) == 0 {
 		return validationResult{idx: idx, email: email, ok: false, reason: "mxrecord doesn't exist", code: 553}
 	}
@@ -429,9 +438,27 @@ func (s *Service) Dispatch(ctx context.Context, userID string, req *DispatchRequ
 			continue
 		}
 
-		// Apply @Nparam tokens for this recipient's subject + body
-		subj := applyParams(req.Subject, r)
-		body := applyParams(req.Body, r)
+		// Fall back to the campaign-level Subject/Body if not provided.
+		recipSubj, _ := r["subject"].(string)
+		recipBody, _ := r["body"].(string)
+		if recipSubj == "" {
+			recipSubj = req.Subject
+		}
+		if recipBody == "" {
+			recipBody = req.Body
+		}
+
+		// Flatten nested params so applyParams can find @1stparam etc.
+		if nestedParams, ok := r["params"].(map[string]interface{}); ok {
+			for k, v := range nestedParams {
+				if _, exists := r[k]; !exists {
+					r[k] = v
+				}
+			}
+		}
+
+		subj := applyParams(recipSubj, r)
+		body := applyParams(recipBody, r)
 
 		// ── Create EmailLog row ─────────────────────────────────────────
 		logRow := &models.EmailLog{

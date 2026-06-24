@@ -155,21 +155,34 @@ const AuthManager = (() => {
     }
 
     // Silent token refresh — returns true on success
+    let _refreshPromise = null;
+
     async function _refresh() {
-        const rt = getRefreshToken();
-        if (!rt) return false;
+        // Deduplicate concurrent refreshes — all callers await the same promise
+        if (_refreshPromise) return _refreshPromise;
+
+        _refreshPromise = (async () => {
+            const rt = getRefreshToken();
+            if (!rt) return false;
+            try {
+                const res = await fetch('/api/v1/auth/token/refresh', {
+                    method:  'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body:    JSON.stringify({ refresh_token: rt }),
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success || !json.access_token) return false;
+                saveTokens(json.access_token, json.refresh_token, null);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        })();
+
         try {
-            const res  = await fetch('/api/v1/auth/token/refresh', {
-                method:  'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body:    JSON.stringify({ refresh_token: rt }),
-            });
-            const json = await res.json();
-            if (!res.ok || !json.success || !json.access_token) return false;
-            saveTokens(json.access_token, json.refresh_token, null);
-            return true;
-        } catch (_) {
-            return false;
+            return await _refreshPromise;
+        } finally {
+            _refreshPromise = null;
         }
     }
 

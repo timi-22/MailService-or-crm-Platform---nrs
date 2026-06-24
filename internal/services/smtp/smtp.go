@@ -388,7 +388,16 @@ func extractSMTPCode(err error) int {
 		return 250
 	}
 	msg := err.Error()
+	// Look for "<space-or-start>NNN<space-or-end>" patterns only
 	for i := 0; i <= len(msg)-3; i++ {
+		// Must be at start of string OR preceded by a non-digit
+		if i > 0 && msg[i-1] >= '0' && msg[i-1] <= '9' {
+			continue
+		}
+		// Must be followed by end of string OR a non-digit
+		if i+3 < len(msg) && msg[i+3] >= '0' && msg[i+3] <= '9' {
+			continue
+		}
 		if msg[i] >= '4' && msg[i] <= '5' {
 			s := msg[i : i+3]
 			if code, e := strconv.Atoi(s); e == nil && code >= 400 && code <= 599 {

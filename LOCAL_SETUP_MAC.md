@@ -12,10 +12,10 @@ You need **Go 1.23+** installed. Check: `go version`
 
 ```bash
 # Install all four services via Homebrew
-brew install postgresql@16 redis rabbitmq minio/stable/minio
+brew install postgresql@18 redis rabbitmq minio/stable/minio
 
 # Start them as background services (auto-start on boot)
-brew services start postgresql@16
+brew services start postgresql@18
 brew services start redis
 brew services start rabbitmq
 ```
@@ -215,7 +215,7 @@ FRONTEND/
 ## Stopping Everything
 
 ```bash
-brew services stop postgresql@16
+brew services stop postgresql@18
 brew services stop redis
 brew services stop rabbitmq
 # MinIO: Ctrl+C the terminal where it's running
@@ -223,3 +223,94 @@ brew services stop rabbitmq
 # Or stop all Homebrew services at once:
 brew services stop --all
 ```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+///////////
+
+
+# Install everything
+brew install postgresql@18 redis rabbitmq minio/stable/minio
+
+# Start Postgres + Redis + RabbitMQ as background services
+brew services start postgresql@18
+brew services start redis
+brew services start rabbitmq
+
+
+
+
+psql postgres -c "CREATE USER nrs_user WITH PASSWORD 'StrongPassword123!' CREATEDB;"
+psql postgres -c "CREATE DATABASE nrs_email_service OWNER nrs_user;"
+
+
+
+
+
+rabbitmq-plugins enable rabbitmq_management
+rabbitmqctl add_user nrs_user 'RabbitPassword123!'
+rabbitmqctl set_user_tags nrs_user administrator
+rabbitmqctl set_permissions -p / nrs_user ".*" ".*" ".*"
+
+
+
+
+
+# Terminal 1 (leave running):
+mkdir -p ~/minio-data
+MINIO_ROOT_USER=minioadmin MINIO_ROOT_PASSWORD='MinioPassword123!' \
+  minio server ~/minio-data --console-address ":9001"
+
+# Terminal 2:
+brew install minio/stable/mc
+mc alias set local http://localhost:9000 minioadmin 'MinioPassword123!'
+mc mb local/nrs-attachments
+
+
+
+cd email-service-v3
+cp .env.local .env
+
+# Edit .env — if Homebrew Redis has no password (default), set:
+#   REDIS_PASSWORD=
+# Everything else should work with defaults.
+
+# Terminal A — API server:
+go run ./main.go
+
+# Terminal B — SMTP worker:
+go run ./cmd/worker/main.go
+
+
+
+
+
+psql postgres -c "CREATE USER nrs_user WITH PASSWORD 'StrongPassword123!' CREATEDB;"
+psql postgres -c "CREATE DATABASE nrs_email_service OWNER nrs_user;"
+psql postgres -c "GRANT ALL PRIVILEGES ON DATABASE nrs_email_service TO nrs_user;"
+
+
+
+
+//////////

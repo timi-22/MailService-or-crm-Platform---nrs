@@ -13,6 +13,8 @@
 //                 5. Update EmailLog (status, smtp_code, error_reason, timestamps)
 //                 6. Update Campaign sent_count / status
 //                 7. Publish SSE progress event to Redis pub/sub channel "sse:job:<jobID>"
+//                 8. If campaign just completed, publish "done" event + write Redis flag
+//                    so SSE streams that subscribe AFTER completion can still detect it
 //
 // Rate limiting:
 //   80 emails/minute (SMTP_RATE_LIMIT_PER_MINUTE in .env) using a token-bucket
@@ -280,10 +282,15 @@ func processDelivery(
 	updateEmailLog(ctx, db, job.EmailLogID, result)
 
 	// ── Update Campaign progress ──────────────────────────────────────────────
-	updateCampaignProgress(ctx, db, job.CampaignID, result.Status)
+	justCompleted, total := updateCampaignProgress(ctx, db, job.CampaignID, result.Status)
 
 	// ── Publish SSE progress event ────────────────────────────────────────────
 	publishSSEEvent(ctx, redisClient, job, result, logger)
+
+	// ── Publish SSE done event if campaign just completed ────────────────────
+	if justCompleted {
+		publishSSEDoneEvent(redisClient, job.JobID, total, logger)
+	}
 
 	d.Ack(false) //nolint:errcheck
 }
@@ -315,7 +322,10 @@ func updateEmailLog(ctx context.Context, db *gorm.DB, emailLogID string, result 
 		Updates(updates)
 }
 
-func updateCampaignProgress(ctx context.Context, db *gorm.DB, campaignID, status string) {
+// updateCampaignProgress increments sent_count and updates status.
+// Returns (justCompleted, total) — justCompleted is true on the very transition
+// from "sending" to "done", so the caller can publish a single done event.
+func updateCampaignProgress(ctx context.Context, db *gorm.DB, campaignID, status string) (bool, int) {
 	db.WithContext(ctx).
 		Model(&models.Campaign{}).
 		Where("id = ?", campaignID).
@@ -336,12 +346,14 @@ func updateCampaignProgress(ctx context.Context, db *gorm.DB, campaignID, status
 				"status":       "done",
 				"completed_at": &now,
 			})
+		return true, campaign.Total
 	} else if campaign.Status == "queued" {
 		db.WithContext(ctx).
 			Model(&models.Campaign{}).
 			Where("id = ?", campaignID).
 			UpdateColumn("status", "sending")
 	}
+	return false, campaign.Total
 }
 
 // sseProgressEvent matches the mock's SSE "progress" event shape exactly.
@@ -380,4 +392,24 @@ func publishSSEEvent(ctx context.Context, r *redis.Client, job rabbitmq.EmailJob
 	if err := r.Publish(channel, string(payload)); err != nil {
 		logger.Debug("sse publish failed (client may have disconnected)", zap.Error(err))
 	}
+}
+
+// publishSSEDoneEvent fires the final "done" event AND writes flags to Redis
+// so SSE streams that subscribe AFTER completion can still detect it.
+func publishSSEDoneEvent(r *redis.Client, jobID string, total int, logger *zap.Logger) {
+	donePayload := fmt.Sprintf(`{"type":"done","job_id":"%s","total":%d}`, jobID, total)
+
+	// Publish to live subscribers
+	if err := r.Publish("sse:job:"+jobID, donePayload); err != nil {
+		logger.Debug("sse done publish failed", zap.Error(err))
+	}
+
+	// Write done flag for late subscribers — 5 minute TTL is plenty
+	_ = r.SetEx(fmt.Sprintf("job:%s:done", jobID), "1", 5*time.Minute)
+	_ = r.SetEx(fmt.Sprintf("job:%s:total", jobID), fmt.Sprintf("%d", total), 5*time.Minute)
+
+	logger.Info("sse done event published",
+		zap.String("job_id", jobID),
+		zap.Int("total", total),
+	)
 }

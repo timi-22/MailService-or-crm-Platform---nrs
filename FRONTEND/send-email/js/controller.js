@@ -101,6 +101,7 @@ const SendEmailController = (() => {
 
     // ── Step 2 ────────────────────────────────────────────────────────
     let _searchResultsCache = {};
+    let _taxpayerFiltersLoaded = false;
 
     function _bindStep2() {
         document.getElementById('se-input-tabs')?.addEventListener('click', e => {
@@ -110,6 +111,7 @@ const SendEmailController = (() => {
             document.querySelectorAll('.se-input-panel').forEach(p => p.classList.add('hidden'));
             tab.classList.add('active');
             document.getElementById(`se-tab-${tab.dataset.inputTab}`)?.classList.remove('hidden');
+            if (tab.dataset.inputTab === 'taxpayers') _ensureTaxpayerFilters();
         });
 
         let _searchTimer;
@@ -181,6 +183,41 @@ const SendEmailController = (() => {
             V.renderChips([]);
         });
 
+        // ── Taxpayer audience filter: preview the match count, then add all ──
+        document.getElementById('se-tax-preview-btn')?.addEventListener('click', async () => {
+            const btn = document.getElementById('se-tax-preview-btn');
+            btn.disabled = true;
+            const { taxpayers, total } = await M.resolveTaxpayers(_readTaxpayerFilter(), 50);
+            btn.disabled = false;
+            V.renderTaxpayerPreview(taxpayers, total);
+            const addBtn = document.getElementById('se-tax-add-btn');
+            if (addBtn) addBtn.disabled = total === 0;
+        });
+
+        document.getElementById('se-tax-add-btn')?.addEventListener('click', async () => {
+            const addBtn = document.getElementById('se-tax-add-btn');
+            addBtn.disabled = true;
+            const label = addBtn.querySelector('svg') ? addBtn.innerHTML : null;
+            addBtn.textContent = 'Adding…';
+            // Pull the whole audience (capped server-side at 5000 per request).
+            const { taxpayers, total } = await M.resolveTaxpayers(_readTaxpayerFilter(), 5000);
+            let added = 0, skipped = 0;
+            taxpayers.forEach(t => {
+                if (!t.email) { skipped++; return; }
+                if (M.addRecipient(M.taxpayerToRecipient(t))) added++;
+            });
+            V.renderChips(M.get('stagedRecipients'));
+            if (label) addBtn.innerHTML = label; else addBtn.textContent = 'Add to recipients';
+            addBtn.disabled = false;
+
+            let msg = `${added.toLocaleString()} taxpayer${added !== 1 ? 's' : ''} added as recipients.`;
+            if (skipped) msg += ` ${skipped.toLocaleString()} skipped (no email).`;
+            if (total > taxpayers.length) {
+                msg += ` Added the first ${taxpayers.length.toLocaleString()} of ${total.toLocaleString()} — narrow the filter to reach the rest.`;
+            }
+            _toast(msg, (skipped || total > taxpayers.length) ? 'warn' : 'ok');
+        });
+
         // Generate CSV template download
         const csvLink = document.getElementById('se-dl-csv-template');
         if (csvLink) {
@@ -219,6 +256,29 @@ const SendEmailController = (() => {
                 _toast('Validation failed. Please try again.', 'error');
             }
         });
+    }
+
+    // Lazily fetch the office/state dropdown options the first time the Taxpayers
+    // tab is opened (so the page load isn't taxed when the tab is never used).
+    async function _ensureTaxpayerFilters() {
+        if (_taxpayerFiltersLoaded) return;
+        _taxpayerFiltersLoaded = true;
+        const { offices, states } = await M.fetchTaxpayerFilters();
+        V.renderTaxpayerFilters(offices, states);
+    }
+
+    // Read the current audience-filter inputs into the shape resolveTaxpayers wants.
+    function _readTaxpayerFilter() {
+        const offSel = document.getElementById('se-tax-offices');
+        const officeIds = offSel
+            ? Array.from(offSel.selectedOptions).map(o => parseInt(o.value, 10)).filter(n => n > 0)
+            : [];
+        return {
+            officeIds,
+            stateId: parseInt(document.getElementById('se-tax-state')?.value || '0', 10) || 0,
+            tin:     document.getElementById('se-tax-tin')?.value.trim() || '',
+            q:       document.getElementById('se-tax-q')?.value.trim() || '',
+        };
     }
 
     function _addManualRow() {

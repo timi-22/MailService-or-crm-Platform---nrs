@@ -28,7 +28,27 @@ const LoginModel = (() => {
         return false;
     }
 
-    return { handleCallbackParams };
+    /* Dev/test sign-in bypass — POSTs to the backend dev-login endpoint, which
+       issues a signed access+refresh pair for the seeded test user (no WSO2, no
+       cookies). On success the tokens are saved via AuthManager exactly as the SSO
+       callback does. Throws with the server message on failure (e.g. disabled in
+       production, or the database not yet seeded). */
+    async function devLogin() {
+        const res  = await fetch('/api/v1/auth/dev-login', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    '{}',
+        });
+        let json = {};
+        try { json = await res.json(); } catch (_) {}
+        if (!res.ok || !json.success || !json.access_token) {
+            throw new Error(json.message || 'Test sign-in is unavailable.');
+        }
+        AuthManager.saveTokens(json.access_token, json.refresh_token, json.user || null);
+        return true;
+    }
+
+    return { handleCallbackParams, devLogin };
 })();
 
 window.LoginModel = LoginModel;

@@ -7,6 +7,13 @@
 
 const AuthNavView = (() => {
 
+    /* ── HTML escape (defence-in-depth for any interpolated app field) ── */
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     /* ── Element refs (resolved lazily so partial can be anywhere) ───── */
     const el = () => ({
         nav:             document.getElementById('ms-nav'),
@@ -41,15 +48,15 @@ const AuthNavView = (() => {
         grid.innerHTML = apps.map(app => `
             <a
                 class="ms-app-item"
-                href="${app.href}"
-                data-app-id="${app.id}"
+                href="${esc(app.href)}"
+                data-app-id="${esc(app.id)}"
                 role="menuitem"
-                title="${app.label}"
+                title="${esc(app.label)}"
             >
-                <div class="ms-app-item__icon ms-app-icon--${app.color}" aria-hidden="true">
-                    ${app.icon}
+                <div class="ms-app-item__icon ms-app-icon--${esc(app.color)}" aria-hidden="true">
+                    ${esc(app.icon)}
                 </div>
-                <span class="ms-app-item__label">${app.label}</span>
+                <span class="ms-app-item__label">${esc(app.label)}</span>
             </a>
         `).join('');
     }

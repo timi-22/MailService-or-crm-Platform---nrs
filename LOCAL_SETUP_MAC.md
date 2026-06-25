@@ -139,10 +139,22 @@ MINIO_SECRET_KEY=MinioPassword123!
 
 ## Step 3 — Run the App
 
+**First, initialize the schema (run once against a fresh database).** The API and
+worker no longer migrate on startup — schema DDL + seed live in a dedicated
+one-shot migrator runtime:
+
+```bash
+cd /path/to/email-service-v3
+make migrate        # builds backend/ → ./bin/migrator, runs AutoMigrate + (SEED_DATA) seed, then exits
+```
+
+It is idempotent — safe to re-run any time (AutoMigrate and the seed both no-op
+once applied). Then start the two long-running processes:
+
 ```bash
 # Terminal 1: Run the API server
 cd /path/to/email-service-v3
-go run ./main.go
+make run            # builds the backend/ module → ./bin/api and runs it from the repo root
 
 # You should see:
 #   NRS Email Service v3 ready  port=9080
@@ -152,7 +164,7 @@ go run ./main.go
 ```bash
 # Terminal 2: Run the SMTP worker
 cd /path/to/email-service-v3
-go run ./cmd/worker/main.go
+make worker         # builds the backend/ module → ./bin/worker and runs it from the repo root
 
 # You should see:
 #   smtp worker started  workers=8  rate_limit_per_min=80
@@ -168,11 +180,11 @@ This loads the dashboard. The frontend will call `/api/v1/auth/sso/initiate`
 which redirects through the SSO callback flow and lands you back on the
 dashboard with tokens.
 
-If you see a blank page or 404, make sure your `FRONTEND/` directory exists
-with all the HTML/CSS/JS files in the right subfolders:
+If you see a blank page or 404, make sure the repo-root `frontend/` directory
+exists with all the HTML/CSS/JS files in the right subfolders:
 
 ```
-FRONTEND/
+frontend/
 ├── globals/         ← shared CSS, JS, assets (authnav, global.js, etc.)
 ├── login/           ← index.html + js/
 ├── dashboard/       ← index.html + js/ + css/
@@ -207,7 +219,7 @@ FRONTEND/
 | `RabbitMQ connect failed` | Run `rabbitmqctl status`. Check RABBITMQ_USER/RABBITMQ_PASSWORD |
 | `MinIO connect failed` | MinIO doesn't auto-start — run it manually (see Step 1) |
 | `SMTP test fails` | This is expected if you haven't configured real SMTP creds yet. Worker uses MockSend. |
-| Blank page at `/` | FRONTEND/ directory missing. Copy your frontend files there. |
+| Blank page at `/` | frontend/ directory missing. Copy your frontend files there. |
 | `migration failed` | Check PG_DB_NAME exists: `psql -U nrs_user -d nrs_email_service -c '\dt'` |
 
 ---
@@ -297,10 +309,10 @@ cp .env.local .env
 # Everything else should work with defaults.
 
 # Terminal A — API server:
-go run ./main.go
+make run
 
 # Terminal B — SMTP worker:
-go run ./cmd/worker/main.go
+make worker
 
 
 

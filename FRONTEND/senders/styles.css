@@ -1,0 +1,210 @@
+/* ============================================================
+   senders/styles.css — MailService Senders Directory
+   Reuses the global design tokens (globals/global.css) so the page
+   tracks light/dark themes automatically.
+   ============================================================ */
+
+/* ── Page header ──────────────────────────────────────────────── */
+.sd-page-header {
+    padding: var(--sp-8) 0 var(--sp-6);
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-primary);
+}
+.sd-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--ms-red);
+}
+.sd-page-header h1 {
+    margin: var(--sp-2) 0 var(--sp-1);
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+.sd-page-header p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+/* ── Filter bar ───────────────────────────────────────────────── */
+.sd-filters {
+    position: sticky;
+    top: var(--nav-height);
+    z-index: 5;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+    padding: var(--sp-3) 0;
+}
+.sd-filters__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    flex-wrap: wrap;
+}
+.sd-tabs {
+    display: inline-flex;
+    gap: var(--sp-1);
+    background: var(--bg-tertiary);
+    padding: 3px;
+    border-radius: 9px;
+}
+.sd-tab {
+    border: none;
+    background: transparent;
+    padding: 0.42rem 0.95rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+.sd-tab:hover { color: var(--text-primary); }
+.sd-tab.active {
+    background: var(--bg-primary);
+    color: var(--ms-red);
+    box-shadow: var(--shadow-xs);
+}
+.sd-filter-group {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+}
+.sd-filter-label {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+.sd-select {
+    padding: 0.42rem 0.75rem;
+    font-size: 0.78rem;
+    color: var(--text-primary);
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 7px;
+    transition: border-color 0.15s;
+}
+.sd-select:focus { outline: none; border-color: var(--input-focus); }
+
+/* ── Content ──────────────────────────────────────────────────── */
+.sd-content { padding: var(--sp-6) 0 var(--sp-12); }
+.sd-section-head {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-4);
+}
+.sd-section-label {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+}
+.sd-section-line { flex: 1; height: 1px; background: var(--border-color); }
+.sd-section-count { font-size: 0.75rem; color: var(--text-muted); }
+
+/* ── Table ────────────────────────────────────────────────────── */
+.sd-table-wrap {
+    overflow-x: auto;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+}
+.sd-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.sd-table thead th {
+    text-align: left;
+    padding: 0.7rem 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+}
+.sd-table tbody td {
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    vertical-align: middle;
+}
+.sd-table tbody tr:last-child td { border-bottom: none; }
+.sd-table tbody tr:hover { background: var(--bg-secondary); }
+.sd-strong { color: var(--text-primary); font-weight: 600; }
+.sd-mono { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-primary); }
+.sd-num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── Badges / status ──────────────────────────────────────────── */
+.sd-badge {
+    display: inline-block;
+    padding: 0.12rem 0.5rem;
+    font-size: 0.66rem;
+    font-weight: 700;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+}
+.sd-badge--email { background: #fef2f2; color: #b91c1c; }
+.sd-badge--sms   { background: #ecfdf5; color: #047857; }
+.sd-badge--rcs   { background: #eef2ff; color: #4338ca; }
+.sd-default {
+    display: inline-block;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.64rem;
+    font-weight: 700;
+    border-radius: 5px;
+    background: var(--ms-red-light);
+    color: var(--ms-red);
+    border: 1px solid var(--ms-red-border);
+}
+.sd-status {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    font-size: 0.66rem;
+    font-weight: 600;
+    border-radius: 999px;
+    text-transform: capitalize;
+}
+.sd-status--active   { background: #ecfdf5; color: #047857; }
+.sd-status--disabled { background: #f3f4f6; color: #6b7280; }
+
+/* ── Loading / empty ──────────────────────────────────────────── */
+.sd-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-3);
+    padding: var(--sp-12) 0;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+.sd-spinner {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border-strong);
+    border-top-color: var(--ms-red);
+    border-radius: 50%;
+    animation: sd-spin 0.7s linear infinite;
+}
+@keyframes sd-spin { to { transform: rotate(360deg); } }
+.sd-empty {
+    padding: var(--sp-12) 0;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}

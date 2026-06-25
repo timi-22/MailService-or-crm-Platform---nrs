@@ -93,6 +93,41 @@ const SendEmailView = (() => {
         </div>`).join('');
     }
 
+    // ── Step 2: taxpayer audience filter ───────────────────────────────
+    function renderTaxpayerFilters(offices, states) {
+        const offEl = document.getElementById('se-tax-offices');
+        if (offEl) {
+            offEl.innerHTML = offices.length
+                ? offices.map(o => `<option value="${_esc(String(o.office_id))}">${_esc(o.name)} (#${_esc(String(o.office_id))})</option>`).join('')
+                : `<option value="" disabled>No offices cached yet — run the IDM sync</option>`;
+        }
+        const stEl = document.getElementById('se-tax-state');
+        if (stEl) {
+            stEl.innerHTML = `<option value="">Any state</option>` +
+                states.map(s => `<option value="${_esc(String(s.state_id))}">${_esc(s.name)}</option>`).join('');
+        }
+    }
+
+    function renderTaxpayerPreview(taxpayers, total) {
+        const el = document.getElementById('se-tax-preview');
+        if (!el) return;
+        el.classList.remove('hidden');
+        if (!total) {
+            el.innerHTML = `<div class="se-empty-note">No taxpayers match this filter.</div>`;
+            return;
+        }
+        const sample = taxpayers.slice(0, 8).map(t => `
+            <div class="se-tax-row">
+                <div class="se-tax-row__name">${_esc(t.name || '(no name)')}</div>
+                <div class="se-tax-row__meta">${_esc(t.email || 'no email on file')}${t.tin ? ` · ${_esc(t.tin)}` : ''}${t.office_name ? ` · ${_esc(t.office_name)}` : ''}</div>
+            </div>`).join('');
+        const more = total > taxpayers.length
+            ? `<div class="se-tax-more">+ ${(total - taxpayers.length).toLocaleString()} more…</div>` : '';
+        el.innerHTML = `
+            <div class="se-tax-preview__head">${total.toLocaleString()} taxpayer${total !== 1 ? 's' : ''} match this filter</div>
+            <div class="se-tax-preview__list">${sample}${more}</div>`;
+    }
+
     // ── Step 3: validation ────────────────────────────────────────────
     function showValidating() {
         document.getElementById('se-val-progress')?.classList.remove('hidden');
@@ -447,6 +482,7 @@ const SendEmailView = (() => {
     return {
         goToStep,
         renderSenders, renderSearchResults, renderChips,
+        renderTaxpayerFilters, renderTaxpayerPreview,
         showValidating, renderValidationResults,
         renderTemplateList, renderMergeFields,
         renderGlobalAttachments, setBodyHTML, getBodyHTML,

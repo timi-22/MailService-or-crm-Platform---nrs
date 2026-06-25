@@ -1172,4 +1172,30 @@ code { font-family: 'DM Mono', monospace; font-size: 0.82em; background: var(--b
     .se-log-subject { display: none; }
     .se-review-summary-grid { grid-template-columns: 1fr 1fr; }
     .se-status-counters { grid-template-columns: repeat(2,1fr); }
+    .se-tax-filters { grid-template-columns: 1fr; }
 }
+
+/* ── Taxpayer audience filters ───────────────────────────────── */
+.se-tax-filters { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.se-tax-field { display: flex; flex-direction: column; gap: var(--sp-1); }
+.se-tax-field--wide { grid-column: 1 / -1; }
+.se-tax-label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
+.se-hint-inline { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text-muted); font-size: 0.72rem; }
+.se-tax-select {
+    font-family: 'DM Sans', sans-serif; font-size: 0.82rem; color: var(--text-primary);
+    background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 8px;
+    padding: 0.55rem 0.7rem; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.se-tax-select:focus { border-color: var(--ms-red); box-shadow: 0 0 0 3px rgba(185,28,28,0.08); }
+select.se-tax-select[multiple] { padding: 0.3rem; }
+select.se-tax-select[multiple] option { padding: 0.3rem 0.45rem; border-radius: 4px; }
+.se-tax-actions { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.se-tax-preview { border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-elevated); overflow: hidden; }
+.se-tax-preview__head { padding: var(--sp-2) var(--sp-4); font-size: 0.76rem; font-weight: 600; color: var(--text-primary); border-bottom: 1px solid var(--border-color); background: var(--bg-secondary); }
+.se-tax-preview__list { max-height: 280px; overflow-y: auto; }
+.se-tax-row { padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--border-color); transition: background 0.12s; }
+.se-tax-row:last-child { border-bottom: none; }
+.se-tax-row:hover { background: var(--bg-secondary); }
+.se-tax-row__name { font-size: 0.82rem; font-weight: 600; color: var(--text-primary); }
+.se-tax-row__meta { font-size: 0.68rem; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+.se-tax-more { padding: var(--sp-2) var(--sp-4); font-size: 0.72rem; color: var(--text-muted); font-style: italic; text-align: center; }

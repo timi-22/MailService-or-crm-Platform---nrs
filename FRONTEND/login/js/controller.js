@@ -21,6 +21,28 @@ const LoginController = (() => {
         const err = p.get('error');
 
         LoginView.renderLogin(err ? (p.get('error_description') || 'Sign-in failed. Please try again.') : null);
+        _bindDevLogin();
+    }
+
+    // Wires the "Skip sign-in — Test user" button: calls the dev-login model,
+    // then routes to the dashboard on success (mirroring the SSO callback path).
+    function _bindDevLogin() {
+        const btn = document.getElementById('dev-login-btn');
+        if (!btn) return;
+        btn.addEventListener('click', async () => {
+            const original = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Signing in…';
+            try {
+                await LoginModel.devLogin();
+                window.location.replace('/');
+            } catch (e) {
+                btn.disabled = false;
+                btn.textContent = original;
+                if (window.ToastManager) ToastManager.error(e.message || 'Test sign-in failed.');
+                else alert(e.message || 'Test sign-in failed.');
+            }
+        });
     }
 
     return { init };

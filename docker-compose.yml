@@ -5,17 +5,43 @@ version: "3.9"
 
 services:
 
-  # ── Application ─────────────────────────────────────────────────────────────
+  # ── Schema migrator (one-shot) ──────────────────────────────────────────────
+  # Runs AutoMigrate + (SEED_DATA) seed, then exits 0. The api and worker wait for
+  # it to complete so they never boot against an un-migrated schema. Idempotent —
+  # safe to re-run on every `up`. All three services share one image (same build
+  # context + tag); compose builds it once and reuses it.
+  migrator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: email-service-app:latest
+    container_name: email-migrator
+    command: ["./migrator"]
+    restart: "no"
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    networks:
+      - email-net
+
+  # ── Application (HTTP API) ──────────────────────────────────────────────────
   app:
     build:
       context: .
       dockerfile: Dockerfile
+    image: email-service-app:latest
     container_name: email-service-app
+    command: ["./api"]
     restart: unless-stopped
     env_file: .env
     ports:
       - "9080:9080"
     depends_on:
+      migrator:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
@@ -24,6 +50,34 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+    networks:
+      - email-net
+
+  # ── SMTP worker ─────────────────────────────────────────────────────────────
+  # Consumes the send queue and performs delivery. Same image as the api, started
+  # with the worker binary. No HTTP port, so its healthcheck is disabled.
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: email-service-app:latest
+    container_name: email-worker
+    command: ["./worker"]
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      disable: true
     networks:
       - email-net
 

@@ -146,6 +146,12 @@ const PastEmailsView = (() => {
           <span class="pe-filter-label">To Date</span>
           <input class="pe-input" type="date" id="pe-filter-date-to">
         </div>
+        <div class="pe-filter-group" style="max-width:150px;">
+          <span class="pe-filter-label">Office</span>
+          <select class="pe-select" id="pe-filter-office">
+            <option value="">All Offices</option>
+          </select>
+        </div>
         <div class="pe-filters-actions">
           <button class="pe-filter-clear" id="pe-filter-clear">Clear</button>
         </div>

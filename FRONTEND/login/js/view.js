@@ -87,6 +87,10 @@ const LoginView = (() => {
                         ${I.lock}
                         Continue with SSO
                     </a>
+                    <div class="login-or"><span>or</span></div>
+                    <button type="button" id="dev-login-btn" class="login-dev-btn">
+                        Skip sign-in — Test user
+                    </button>
                     <p class="login-note">&copy; ${new Date().getFullYear()} Nigeria Revenue Service</p>
                 </div>
             </div>

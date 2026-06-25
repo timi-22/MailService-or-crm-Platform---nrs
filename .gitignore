@@ -8,3 +8,7 @@ vendor/
 .idea/
 .vscode/
 email-service
+
+# OS cruft
+.DS_Store
+**/.DS_Store

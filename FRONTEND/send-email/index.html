@@ -196,6 +196,10 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                     Upload CSV / Excel
                 </button>
+                <button class="se-input-tab" data-input-tab="taxpayers">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Taxpayers
+                </button>
             </div>
 
             <!-- Search tab -->
@@ -253,6 +257,44 @@
                     </a>
                 </div>
                 <div id="se-upload-preview" class="se-upload-preview hidden"></div>
+            </div>
+
+            <!-- Taxpayers (audience filter) tab -->
+            <div class="se-input-panel hidden" id="se-tab-taxpayers">
+                <div class="se-section__title" style="margin-bottom:var(--sp-2)">Build an audience from taxpayer records</div>
+                <p class="se-hint">Filter the taxpayer directory by office, state, TIN, or name, preview the match count, then add them all as recipients. Merge fields map as <code>@1stparam</code>=name, <code>@2ndparam</code>=TIN, <code>@3rdparam</code>=office, <code>@4thparam</code>=address.</p>
+
+                <div class="se-tax-filters">
+                    <div class="se-tax-field se-tax-field--wide">
+                        <label class="se-tax-label" for="se-tax-offices">Offices <span class="se-hint-inline">(select one or more)</span></label>
+                        <select id="se-tax-offices" class="se-tax-select" multiple size="6"></select>
+                    </div>
+                    <div class="se-tax-field">
+                        <label class="se-tax-label" for="se-tax-state">State</label>
+                        <select id="se-tax-state" class="se-tax-select"><option value="">Any state</option></select>
+                    </div>
+                    <div class="se-tax-field">
+                        <label class="se-tax-label" for="se-tax-tin">TIN</label>
+                        <input type="text" id="se-tax-tin" class="se-search-input" placeholder="e.g. 261879809090" autocomplete="off" style="padding-left:0.8rem">
+                    </div>
+                    <div class="se-tax-field se-tax-field--wide">
+                        <label class="se-tax-label" for="se-tax-q">Name / email search</label>
+                        <input type="search" id="se-tax-q" class="se-search-input" placeholder="Search by name or email…" autocomplete="off" style="padding-left:0.8rem">
+                    </div>
+                </div>
+
+                <div class="se-tax-actions">
+                    <button class="se-btn se-btn--ghost se-btn--sm" id="se-tax-preview-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        Preview matches
+                    </button>
+                    <button class="se-btn se-btn--primary se-btn--sm" id="se-tax-add-btn" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Add to recipients
+                    </button>
+                </div>
+
+                <div id="se-tax-preview" class="se-tax-preview hidden"></div>
             </div>
 
             <!-- Staged recipients chip list -->

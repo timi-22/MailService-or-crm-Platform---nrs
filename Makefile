@@ -9,9 +9,10 @@
 #  make infra-reset   Stop + wipe all data volumes (fresh start)
 #  make use-local     Activate local .env  (app on host machine)
 #  make use-docker    Activate docker .env (app inside compose)
-#  make run           Run the API server (requires infra-up first)
-#  make worker        Run the SMTP worker (requires infra-up first)
-#  make build         Compile both binaries
+#  make migrate       Run schema migrations + seed (once, before run/worker)
+#  make run           Run the API server (requires infra-up + migrate first)
+#  make worker        Run the SMTP worker (requires infra-up + migrate first)
+#  make build         Compile all three binaries (api, worker, migrator)
 #  make tidy          go mod tidy
 #  make health        Ping the API health endpoint
 #  make status        Show which containers are running
@@ -22,7 +23,7 @@ FULL_COMPOSE  = docker-compose -f docker-compose.yml
 
 .PHONY: infra-up infra-down infra-reset infra-logs \
         use-local use-docker \
-        run worker build tidy health status \
+        run worker migrate build tidy health status \
         pg-shell redis-cli rabbit-ui minio-ui
 
 # ── Infrastructure (local dev) ────────────────────────────────
@@ -68,22 +69,36 @@ use-docker:
 	@echo "✓ Using .env.docker (everything in Docker Compose)"
 
 # ── Run locally ───────────────────────────────────────────────
+# The Go module lives under backend/, but the binary must run from the repo root
+# so that ./.env (godotenv) and ./frontend (app.Static) resolve. So we build into
+# the root-level bin/ and exec from there, rather than `go run` inside backend/.
 run:
 	@test -f .env || (echo "✗ No .env found. Run 'make use-local' first." && exit 1)
-	go run ./main.go
+	cd backend && go build -o "$(CURDIR)/bin/api" ./runtime/api
+	./bin/api
 
 worker:
 	@test -f .env || (echo "✗ No .env found. Run 'make use-local' first." && exit 1)
-	go run ./cmd/worker/main.go
+	cd backend && go build -o "$(CURDIR)/bin/worker" ./runtime/worker
+	./bin/worker
+
+# ── Migrate ───────────────────────────────────────────────────
+# One-shot schema runtime: AutoMigrate + (SEED_DATA=true) seed, then exits. Run
+# once against a fresh database before `make run` / `make worker`. Idempotent.
+migrate:
+	@test -f .env || (echo "✗ No .env found. Run 'make use-local' first." && exit 1)
+	cd backend && go build -o "$(CURDIR)/bin/migrator" ./runtime/migrator
+	./bin/migrator
 
 # ── Build ─────────────────────────────────────────────────────
 build:
-	go build -o bin/api    ./main.go
-	go build -o bin/worker ./cmd/worker/main.go
-	@echo "✓ Binaries: bin/api  bin/worker"
+	cd backend && go build -o "$(CURDIR)/bin/api"      ./runtime/api
+	cd backend && go build -o "$(CURDIR)/bin/worker"   ./runtime/worker
+	cd backend && go build -o "$(CURDIR)/bin/migrator" ./runtime/migrator
+	@echo "✓ Binaries: bin/api  bin/worker  bin/migrator"
 
 tidy:
-	go mod tidy
+	cd backend && go mod tidy
 
 # ── Dev helpers ───────────────────────────────────────────────
 health:

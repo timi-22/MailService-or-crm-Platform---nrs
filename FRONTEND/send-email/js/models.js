@@ -115,6 +115,51 @@ const SendEmailModel = (() => {
         }
     }
 
+    // Taxpayer audience-builder: the filter dropdown options, then resolve a filter
+    // into matching taxpayers. Both read the LOCAL taxpayer cache server-side.
+    async function fetchTaxpayerFilters() {
+        try {
+            const d = await _get('/api/v1/send-email/taxpayer-filters');
+            return { offices: d.offices || [], states: d.states || [] };
+        } catch (err) {
+            console.error('[SendEmail] fetchTaxpayerFilters failed:', err);
+            return { offices: [], states: [] };
+        }
+    }
+
+    // resolveTaxpayers turns an audience filter into matching taxpayers. Returns
+    // { taxpayers, total } — total is the full match count, which may exceed the
+    // returned page (so the UI can warn when the audience is larger than the cap).
+    async function resolveTaxpayers(filter, limit = 50, offset = 0) {
+        const p = new URLSearchParams();
+        if (filter.officeIds && filter.officeIds.length) p.set('office_ids', filter.officeIds.join(','));
+        if (filter.stateId) p.set('state_id', filter.stateId);
+        if (filter.tin)     p.set('tin', filter.tin);
+        if (filter.q)       p.set('q', filter.q);
+        p.set('limit', limit);
+        p.set('offset', offset);
+        try {
+            const d = await _get(`/api/v1/send-email/taxpayers?${p.toString()}`);
+            return { taxpayers: d.taxpayers || [], total: d.total || 0 };
+        } catch (err) {
+            console.error('[SendEmail] resolveTaxpayers failed:', err);
+            return { taxpayers: [], total: 0 };
+        }
+    }
+
+    // taxpayerToRecipient maps a taxpayer record onto the positional merge-param
+    // recipient shape the send path uses: 1st=name, 2nd=TIN, 3rd=office, 4th=address
+    // (mirrors the CSV template's column order).
+    function taxpayerToRecipient(t) {
+        return {
+            email:      t.email || '',
+            '1stparam': t.name        || '',
+            '2ndparam': t.tin         || '',
+            '3rdparam': t.office_name || '',
+            '4thparam': t.address     || '',
+        };
+    }
+
     async function validateRecipients(emails) {
         try {
             const d = await _post('/api/v1/send-email/validate-recipients', { emails });
@@ -384,6 +429,7 @@ const SendEmailModel = (() => {
         get, set,
         fetchSenders, fetchTemplates, fetchMergeFields,
         searchRecipients, validateRecipients, dispatch,
+        fetchTaxpayerFilters, resolveTaxpayers, taxpayerToRecipient,
         addRecipient, removeRecipient, clearStaged,
         buildFinalRecipients, removeFinalRecipient,
         getRecipientOverride, setRecipientOverride,

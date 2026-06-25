@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MailService — Messaging">
+    <title>Messaging — MailService</title>
+    <link rel="stylesheet" href="/static/globals/global.css">
+    <link rel="stylesheet" href="/static/globals/authnav/styles.css">
+    <link rel="stylesheet" href="/static/messaging/styles.css">
+</head>
+<body>
+
+    <!-- ── AuthNav ─────────────────────────────────────────────────────── -->
+    <nav class="ms-nav no-print" id="ms-nav" role="navigation" aria-label="Main navigation">
+        <div class="ms-container ms-nav__inner">
+            <div class="ms-nav__brand">
+                <img src="/static/globals/assets/nrs-logo.png" alt="MailService" class="ms-nav__logo" onerror="this.style.display='none'">
+                <div class="ms-nav__divider" aria-hidden="true"></div>
+                <span class="ms-nav__service-name">Mail<span>Service</span></span>
+            </div>
+            <div class="ms-nav__actions" role="toolbar" aria-label="Navigation actions">
+                <div class="ms-nav__dropdown-anchor" id="ms-apps-anchor">
+                    <button class="ms-icon-btn" id="ms-apps-btn" aria-label="Workspace apps" aria-haspopup="true" aria-expanded="false" title="Apps">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="5" cy="5" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="19" cy="5" r="1"/>
+                            <circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>
+                            <circle cx="5" cy="19" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="19" r="1"/>
+                        </svg>
+                    </button>
+                    <div class="ms-dropdown ms-apps-dropdown" id="ms-apps-dropdown" role="menu">
+                        <div class="ms-apps-dropdown__header">Workspace</div>
+                        <div class="ms-apps-grid" id="ms-apps-grid"></div>
+                    </div>
+                </div>
+                <div class="ms-nav__dropdown-anchor" id="ms-profile-anchor">
+                    <button class="ms-icon-btn" id="ms-profile-btn" aria-label="User profile" aria-haspopup="true" aria-expanded="false" title="Profile">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </button>
+                    <div class="ms-dropdown ms-profile-dropdown" id="ms-profile-dropdown" role="menu">
+                        <button class="ms-dropdown__item ms-dropdown__item--danger" id="ms-logout-btn" role="menuitem">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <polyline points="16 17 21 12 16 7"/>
+                                <line x1="21" y1="12" x2="9" y2="12"/>
+                            </svg>
+                            Logout
+                        </button>
+                    </div>
+                </div>
+                <div class="ms-nav__user-info" aria-live="polite">
+                    <span class="ms-nav__user-name" id="ms-user-name">—</span>
+                    <span class="ms-nav__user-email" id="ms-user-email">—</span>
+                </div>
+                <button class="ms-icon-btn ms-theme-toggle" data-theme-toggle aria-label="Toggle theme" title="Toggle theme">
+                    <svg class="th-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                    </svg>
+                    <svg class="th-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main id="app" role="main">
+        <div class="ms-container mg-wrap">
+            <header class="mg-page-head">
+                <div>
+                    <h1 class="mg-page-title">Messaging</h1>
+                    <p class="mg-page-sub">Compose and dispatch SMS &amp; RCS to taxpayers — with live preview.</p>
+                </div>
+                <a class="mg-btn mg-btn--ghost" href="/messaging#logs" id="mg-logs-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    Message logs
+                </a>
+            </header>
+
+            <!-- Channel switch -->
+            <div class="mg-channel-switch" id="mg-channel-switch" role="tablist" aria-label="Channel">
+                <button class="mg-channel active" data-channel="sms" role="tab" aria-selected="true">
+                    <span class="mg-channel__icon">📱</span>
+                    <span class="mg-channel__name">SMS</span>
+                    <span class="mg-channel__desc">Plain text, 160-char segments</span>
+                </button>
+                <button class="mg-channel" data-channel="rcs" role="tab" aria-selected="false">
+                    <span class="mg-channel__icon">💬</span>
+                    <span class="mg-channel__name">RCS</span>
+                    <span class="mg-channel__desc">Rich cards, carousels &amp; suggested actions</span>
+                </button>
+            </div>
+
+            <div class="mg-layout">
+                <!-- ── Composer column ─────────────────────────────────── -->
+                <div class="mg-composer">
+
+                    <!-- Sender -->
+                    <section class="mg-card">
+                        <div class="mg-card__title">Sender</div>
+                        <input class="mg-input" id="mg-sender" placeholder="Sender ID / agent (e.g. NRS-TAX)" autocomplete="off">
+                        <p class="mg-hint" id="mg-sender-hint">The sender ID or RCS agent your recipients will see.</p>
+                    </section>
+
+                    <!-- Recipients -->
+                    <section class="mg-card">
+                        <div class="mg-card__title-row">
+                            <div class="mg-card__title">Recipients</div>
+                            <span class="mg-recip-count" id="mg-recip-count">0 numbers</span>
+                        </div>
+                        <textarea class="mg-input mg-textarea" id="mg-recipients" rows="4"
+                            placeholder="Enter phone numbers — one per line or comma-separated&#10;+2348012345678&#10;+2348087654321"></textarea>
+                        <div class="mg-recip-actions">
+                            <button class="mg-btn mg-btn--ghost mg-btn--sm" id="mg-load-segment-btn">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                Load from segment
+                            </button>
+                            <span class="mg-recip-invalid" id="mg-recip-invalid"></span>
+                        </div>
+                        <!-- segment picker (hidden until opened) -->
+                        <div class="mg-segment-picker" id="mg-segment-picker" hidden>
+                            <div class="mg-segment-picker__head">Pick a segment to import its members' phone numbers</div>
+                            <div class="mg-segment-list" id="mg-segment-list"></div>
+                        </div>
+                    </section>
+
+                    <!-- Template picker -->
+                    <section class="mg-card">
+                        <div class="mg-card__title-row">
+                            <div class="mg-card__title">Template</div>
+                            <button class="mg-link-btn" id="mg-template-toggle">Browse templates</button>
+                        </div>
+                        <div class="mg-template-picker" id="mg-template-picker" hidden>
+                            <div class="mg-search">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="search" id="mg-template-search" class="mg-search__input" placeholder="Search templates…">
+                            </div>
+                            <div class="mg-template-list" id="mg-template-list"></div>
+                        </div>
+                    </section>
+
+                    <!-- ── SMS composer ────────────────────────────────── -->
+                    <section class="mg-card mg-sms-pane" id="mg-sms-pane">
+                        <div class="mg-card__title">Message</div>
+                        <textarea class="mg-input mg-textarea" id="mg-sms-text" rows="6" placeholder="Type your SMS message…"></textarea>
+                        <div class="mg-sms-meter" id="mg-sms-meter">
+                            <span class="mg-sms-meter__item"><b id="mg-sms-chars">0</b> chars</span>
+                            <span class="mg-sms-meter__item"><b id="mg-sms-segments">0</b> segment(s)</span>
+                            <span class="mg-sms-meter__item"><b id="mg-sms-encoding">GSM-7</b></span>
+                            <span class="mg-sms-meter__item mg-sms-meter__total"><b id="mg-sms-total">0</b> total segments</span>
+                        </div>
+                        <p class="mg-hint">GSM-7: 160 chars/segment (153 in multipart). Non-GSM characters switch to UCS-2: 70/segment (67 in multipart).</p>
+                    </section>
+
+                    <!-- ── RCS composer ────────────────────────────────── -->
+                    <section class="mg-card mg-rcs-pane" id="mg-rcs-pane" hidden>
+                        <div class="mg-card__title">RCS content</div>
+                        <div class="mg-rcs-type" id="mg-rcs-type">
+                            <button class="mg-rcs-type__btn active" data-rcs-type="text">Text</button>
+                            <button class="mg-rcs-type__btn" data-rcs-type="rich_card">Rich card</button>
+                            <button class="mg-rcs-type__btn" data-rcs-type="carousel">Carousel</button>
+                        </div>
+                        <div class="mg-rcs-builder" id="mg-rcs-builder"></div>
+                    </section>
+
+                    <!-- Send -->
+                    <div class="mg-send-bar" id="mg-send-bar">
+                        <div class="mg-send-summary" id="mg-send-summary">Ready when you are.</div>
+                        <button class="mg-btn mg-btn--send" id="mg-send-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                            Send message
+                        </button>
+                    </div>
+
+                    <!-- Dispatch progress (SSE) -->
+                    <div class="mg-dispatch" id="mg-dispatch" hidden>
+                        <div class="mg-dispatch__warn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            <strong>Sending in progress.</strong> Keep this tab open until it completes.
+                        </div>
+                        <div class="mg-progress-outer"><div class="mg-progress-inner" id="mg-progress-inner"></div></div>
+                        <div class="mg-progress-stats">
+                            <span id="mg-progress-sent">0 sent</span>
+                            <span id="mg-progress-pct">0%</span>
+                            <span id="mg-progress-failed">0 failed</span>
+                        </div>
+                        <div class="mg-sse-log" id="mg-sse-log" aria-live="polite"></div>
+                        <div class="mg-done-banner" id="mg-done-banner" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            <div><strong>Dispatch complete.</strong> <span id="mg-done-summary"></span> &nbsp; <a href="/messaging#logs" id="mg-view-logs">View message logs →</a></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Preview column ──────────────────────────────────── -->
+                <aside class="mg-preview-col">
+                    <div class="mg-preview-label">Live preview</div>
+                    <div class="mg-phone">
+                        <div class="mg-phone__notch"></div>
+                        <div class="mg-phone__screen">
+                            <div class="mg-phone__statusbar">
+                                <span id="mg-phone-sender">Message</span>
+                            </div>
+                            <div class="mg-phone__thread" id="mg-phone-thread"></div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            <!-- Message logs panel (toggled via #logs) -->
+            <section class="mg-logs-panel" id="mg-logs-panel" hidden>
+                <div class="mg-card__title-row">
+                    <div class="mg-card__title">Recent messages</div>
+                    <button class="mg-btn mg-btn--ghost mg-btn--sm" id="mg-logs-refresh">Refresh</button>
+                </div>
+                <div id="mg-logs-region"></div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="/static/globals/global.js"></script>
+    <script src="/static/globals/authnav/js/models.js"></script>
+    <script src="/static/globals/authnav/js/view.js"></script>
+    <script src="/static/globals/authnav/js/controller.js"></script>
+    <script src="/static/messaging/js/models.js"></script>
+    <script src="/static/messaging/js/view.js"></script>
+    <script src="/static/messaging/js/controller.js"></script>
+</body>
+</html>

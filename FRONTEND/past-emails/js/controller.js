@@ -29,6 +29,7 @@ const PastEmailsController = (() => {
         try {
             await M.fetchLogs({ limit: 50000 });
             _allLogs = M.getFiltered().slice(); // keep a full copy
+            _populateOfficeFilter();
             _refreshSummary();
             _renderCurrentView();
         } catch (err) {
@@ -111,6 +112,12 @@ const PastEmailsController = (() => {
             _renderCurrentView();
         });
 
+        document.getElementById('pe-filter-office')?.addEventListener('change', e => {
+            M.setFilter('office', e.target.value);
+            _refreshSummary();
+            _renderCurrentView();
+        });
+
         document.getElementById('pe-filter-clear')?.addEventListener('click', () => {
             M.clearFilters();
             ['pe-filter-from','pe-filter-to','pe-filter-subject',
@@ -120,9 +127,24 @@ const PastEmailsController = (() => {
             });
             document.getElementById('pe-filter-status').value = '';
             document.getElementById('pe-filter-attachment').value = '';
+            const officeSel = document.getElementById('pe-filter-office');
+            if (officeSel) officeSel.value = '';
             _refreshSummary();
             _renderCurrentView();
         });
+    }
+
+    // Fill the Office filter from the office ids present in the loaded logs. Called
+    // once after the initial load; the option set is whatever the caller's coverage
+    // scope returned (NATIONAL → every office that sent mail; OFFICE → just theirs).
+    function _populateOfficeFilter() {
+        const sel = document.getElementById('pe-filter-office');
+        if (!sel) return;
+        const ids = M.getOfficeOptions();
+        const current = sel.value;
+        sel.innerHTML = '<option value="">All Offices</option>' +
+            ids.map(id => `<option value="${id}">Office ${id}</option>`).join('');
+        sel.value = current; // preserve a selection across re-population
     }
 
     // ── Table events (logs view) ──────────────────────────────────────

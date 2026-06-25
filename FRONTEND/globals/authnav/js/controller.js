@@ -40,20 +40,13 @@ const AuthNavController = (() => {
             if (!wasOpen) AuthNavView.openDropdown(profileDd, profileBtn);
         });
 
-        // Logout
+        // Logout. AuthManager.logout() clears the session and redirects to /login
+        // itself, so we surface a brief notice and delegate — no return-value
+        // branching (the old code checked a value logout() never returns, which
+        // made it always flash a spurious "Logout failed" error).
         AuthNavView.bindLogout(async () => {
-            const ok = await AuthNavModel.logout();
-            if (ok) {
-                // Show brief toast then redirect
-                if (window.ToastManager) {
-                    ToastManager.info('Signing you out…', 1200);
-                }
-                setTimeout(() => AuthNavView.navigateTo('/login'), 900);
-            } else {
-                if (window.ToastManager) {
-                    ToastManager.error('Logout failed. Please try again.');
-                }
-            }
+            if (window.ToastManager) ToastManager.info('Signing you out…', 1200);
+            await AuthNavModel.logout();
         });
 
         // Close all dropdowns when clicking outside

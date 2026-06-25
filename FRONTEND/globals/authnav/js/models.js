@@ -10,8 +10,14 @@ const AuthNavModel = (() => {
         { id: 'email-addresses', label: 'Email Addresses', icon: '📧', color: 'red',    href: '/email-addresses' },
         { id: 'profile',         label: 'Profile',         icon: '👤', color: 'green',  href: '/profile' },
         { id: 'past-emails',     label: 'Past Emails',     icon: '📂', color: 'amber',  href: '/past-emails' },
+        { id: 'recently-contacted', label: 'Recently Contacted', icon: '🕘', color: 'amber', href: '/recently-contacted' },
+        { id: 'senders',         label: 'Senders',         icon: '📤', color: 'purple', href: '/senders' },
         { id: 'send-email',      label: 'Send Email',      icon: '✉️', color: 'teal',   href: '/send-email' },
         { id: 'saved-templates', label: 'Saved Templates', icon: '📋', color: 'purple', href: '/saved-templates' },
+        { id: 'contacts',        label: 'Contacts',        icon: '👥', color: 'blue',   href: '/contacts' },
+        { id: 'tickets',         label: 'Tickets',         icon: '🎫', color: 'amber',  href: '/tickets' },
+        { id: 'messaging',       label: 'Messaging',       icon: '💬', color: 'teal',   href: '/messaging' },
+        { id: 'settings',        label: 'Settings',        icon: '⚙️', color: 'green',  href: '/settings' },
     ];
 
     let _profile = { name: '—', email: '—' };

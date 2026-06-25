@@ -23,6 +23,7 @@ const PastEmailsModel = (() => {
         dateTo:        '',
         status:        '',
         hasAttachment: '',
+        office:        '',
     };
 
     // ── Internal API helper ───────────────────────────────────────────
@@ -74,10 +75,19 @@ const PastEmailsModel = (() => {
     function clearFilters() {
         _filters = {
             fromAddress: '', toAddress: '', subject: '',
-            dateFrom: '', dateTo: '', status: '', hasAttachment: '',
+            dateFrom: '', dateTo: '', status: '', hasAttachment: '', office: '',
         };
         _currentPage = 1;
         applyFilters();
+    }
+
+    // Distinct office ids present in the loaded logs, ascending — the option set
+    // for the Office filter. A NATIONAL/REGIONAL officer sees every office that has
+    // sent mail within their coverage; an OFFICE officer sees only their own.
+    function getOfficeOptions() {
+        const set = new Set();
+        _logs.forEach(l => { if (l.office_id) set.add(l.office_id); });
+        return [...set].sort((a, b) => a - b);
     }
 
     function applyFilters() {
@@ -86,6 +96,7 @@ const PastEmailsModel = (() => {
             if (_filters.toAddress   && !log.to_address.toLowerCase().includes(_filters.toAddress.toLowerCase()))     return false;
             if (_filters.subject     && !log.subject.toLowerCase().includes(_filters.subject.toLowerCase()))           return false;
             if (_filters.status      && log.status !== _filters.status)                                                return false;
+            if (_filters.office      && String(log.office_id) !== _filters.office)                                     return false;
             if (_filters.hasAttachment !== '' && String(log.has_attachment) !== _filters.hasAttachment)                return false;
             if (_filters.dateFrom) {
                 if (new Date(log.timestamp) < new Date(_filters.dateFrom)) return false;
@@ -208,6 +219,7 @@ const PastEmailsModel = (() => {
         setFilter,
         getFilters,
         clearFilters,
+        getOfficeOptions,
         applyFilters,
         setSort,
         getPage,

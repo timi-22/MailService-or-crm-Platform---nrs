@@ -1,19 +1,28 @@
 // Package dispatch is the fan-out use-case behind POST /api/v1/send-email/dispatch.
 // It is the producer half of the send pipeline: it creates the Campaign, resolves
-// any attachment refs, writes one queued EmailLog row per recipient (after merge-
-// param substitution and tracking injection) and publishes one EmailJob per
-// recipient to the queue. It returns immediately with the job id + SSE URL; the
-// worker performs the actual SMTP send asynchronously and reports progress over SSE.
+// any attachment refs, writes one queued EmailLog row per recipient (the subject and
+// body personalised from that recipient's taxpayer fields, then tracking-injected)
+// and publishes one EmailJob per recipient to the queue. It returns immediately with
+// the job id + SSE URL; the worker performs the actual SMTP send asynchronously and
+// reports progress over SSE. A send may be scheduled: when ScheduledAt is in the
+// future the jobs are published with a broker delay so first delivery happens then.
 package dispatch
 
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
+	"email-service-app/business/_cores/mergevars"
 	"email-service-app/business/_cores/models"
 	"email-service-app/business/send/_shared/contracts"
 )
+
+// MaxScheduleDelay caps how far ahead a send may be scheduled. The broker holds a
+// delayed job on a per-delay TTL queue whose x-message-ttl is a 32-bit-millisecond
+// value (ceiling ≈ 24.8 days); 14 days stays comfortably under that with headroom.
+const MaxScheduleDelay = 14 * 24 * time.Hour
 
 type UseCase struct {
 	Senders     contracts.SenderRepo
@@ -30,7 +39,6 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 	if jobID == "" {
 		jobID = fmt.Sprintf("job_%d", time.Now().UnixMilli())
 	}
-	total := len(in.Recipients)
 
 	mode := in.Mode
 	if mode == "" {
@@ -40,6 +48,33 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 	if replyTo == "" {
 		replyTo = in.SenderAddress
 	}
+	recipientType := in.RecipientType
+	if recipientType == "" {
+		recipientType = models.RecipientTaxpayer
+	}
+
+	// Resolve the schedule delay up front so an out-of-range schedule fails the whole
+	// dispatch before any campaign / log rows are written.
+	var scheduleDelay time.Duration
+	if in.ScheduledAt != nil {
+		if d := time.Until(*in.ScheduledAt); d > 0 {
+			if d > MaxScheduleDelay {
+				return Output{}, fmt.Errorf("scheduled_at is too far in the future (max %s)", MaxScheduleDelay)
+			}
+			scheduleDelay = d
+		}
+	}
+	scheduled := scheduleDelay > 0
+
+	// Keep only recipients with a real address: campaign.Total must equal the number
+	// of jobs actually published, or AdvanceProgress never reaches "done".
+	recipients := make([]models.Taxpayer, 0, len(in.Recipients))
+	for _, tp := range in.Recipients {
+		if strings.TrimSpace(tp.Email) != "" {
+			recipients = append(recipients, tp)
+		}
+	}
+	total := len(recipients)
 
 	// Resolve SMTP credential (nil in dev/mock mode — the worker tolerates that).
 	var cred *models.SmtpCredential
@@ -53,13 +88,16 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 		OfficeID:      in.OfficeID,
 		SenderAddress: in.SenderAddress,
 		ReplyTo:       replyTo,
-		Subject:       in.Subject,
+		Subject:       in.Subject, // the pre-merge TEMPLATE; the per-recipient merge lives on each log
 		Body:          in.Body,
 		Mode:          mode,
 		JobID:         jobID,
 		Total:         total,
 		Status:        "queued",
 		QueuedAt:      &now,
+	}
+	if scheduled {
+		campaign.ScheduledAt = in.ScheduledAt
 	}
 	if cred != nil {
 		campaign.SenderID = cred.ID
@@ -90,33 +128,16 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 		_ = uc.Campaigns.SetHasAttachment(ctx, campaign.ID, true)
 	}
 
-	// One queued EmailLog row + one published job per recipient.
-	for i, r := range in.Recipients {
-		toEmail, _ := r["email"].(string)
-		if toEmail == "" {
-			continue
-		}
+	// One queued EmailLog row + one published job per recipient. The subject and body
+	// are personalised from this taxpayer's fields via the shared mergevars registry,
+	// so the @name / @taxid / @office … tokens resolve identically to what the preview
+	// advertised. The personalised body is stored on the log (the exact message sent)
+	// and the template stays on the campaign.
+	for _, tp := range recipients {
+		toEmail := strings.TrimSpace(tp.Email)
 
-		recipSubj, _ := r["subject"].(string)
-		recipBody, _ := r["body"].(string)
-		if recipSubj == "" {
-			recipSubj = in.Subject
-		}
-		if recipBody == "" {
-			recipBody = in.Body
-		}
-
-		// Flatten a nested "params" map so applyParams can find @1stparam etc.
-		if nested, ok := r["params"].(map[string]interface{}); ok {
-			for k, v := range nested {
-				if _, exists := r[k]; !exists {
-					r[k] = v
-				}
-			}
-		}
-
-		subj := applyParams(recipSubj, r)
-		body := applyParams(recipBody, r)
+		subj := mergevars.Apply(in.Subject, tp)
+		body := mergevars.Apply(in.Body, tp)
 
 		logRow := &models.EmailLog{
 			CampaignID:    campaign.ID,
@@ -126,8 +147,9 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 			ReplyTo:       replyTo,
 			ToAddress:     toEmail,
 			Subject:       subj,
+			Body:          body,
 			HasAttachment: hasAttachment,
-			Status:        "queued",
+			Status:        models.EmailStatusQueued,
 		}
 		sentAt := time.Now()
 		logRow.SentAt = &sentAt
@@ -135,13 +157,13 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 			continue
 		}
 
-		// Maintain the recently_contacted aggregate in lock-step with email_logs:
-		// one upsert per recipient that actually got a log row. The TIN rides in
-		// the recipient's positional merge params (params->>'2ndparam'); nil when
-		// absent. Best-effort — a failure here must never abort the send.
+		// Maintain the recently_contacted aggregate in lock-step with email_logs: one
+		// upsert per recipient that actually got a log row. The tax ID rides along so
+		// the contact card links back to the taxpayer. Best-effort — a failure here
+		// must never abort the send.
 		if uc.Contacts != nil {
 			var taxID *string
-			if t, ok := r["2ndparam"].(string); ok && t != "" {
+			if t := strings.TrimSpace(tp.TaxpayerID); t != "" {
 				taxID = &t
 			}
 			_ = uc.Contacts.Touch(ctx, in.UserID, in.OfficeID, toEmail, taxID)
@@ -154,18 +176,20 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 		}
 
 		job := contracts.EmailJob{
-			JobID:       jobID,
-			CampaignID:  campaign.ID,
-			EmailLogID:  logRow.ID,
-			ToEmail:     toEmail,
-			FromEmail:   in.SenderAddress,
-			ReplyTo:     replyTo,
-			Subject:     subj,
-			HTMLBody:    trackedBody,
-			Attachments: attachRefs,
-			CreatedAt:   time.Now(),
-			RetryCount:  i, // legacy seeds index here; the worker resets it on first attempt
-			MaxRetries:  2,
+			JobID:         jobID,
+			CampaignID:    campaign.ID,
+			EmailLogID:    logRow.ID,
+			ToEmail:       toEmail,
+			RecipientID:   tp.TaxpayerID,
+			RecipientType: recipientType,
+			FromEmail:     in.SenderAddress,
+			ReplyTo:       replyTo,
+			Subject:       subj,
+			HTMLBody:      trackedBody,
+			Attachments:   attachRefs,
+			CreatedAt:     time.Now(),
+			RetryCount:    0,
+			MaxRetries:    2,
 		}
 		if cred != nil {
 			job.FromName = cred.SenderName
@@ -176,7 +200,13 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 			job.TLSMode = cred.TLSMode
 		}
 
-		_ = uc.Queue.Publish(ctx, job)
+		// Scheduled sends ride a broker delay so first delivery happens at ScheduledAt;
+		// immediate sends publish straight onto the main queue.
+		if scheduled {
+			_ = uc.Queue.PublishWithDelay(ctx, job, scheduleDelay)
+		} else {
+			_ = uc.Queue.Publish(ctx, job)
+		}
 	}
 
 	if cred != nil {
@@ -184,9 +214,11 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 	}
 
 	return Output{
-		JobID:  jobID,
-		Total:  total,
-		SSEURL: fmt.Sprintf("/api/v1/send-email/stream/%s?total=%d", jobID, total),
+		JobID:       jobID,
+		Total:       total,
+		SSEURL:      fmt.Sprintf("/api/v1/send-email/stream/%s?total=%d", jobID, total),
+		Scheduled:   scheduled,
+		ScheduledAt: in.ScheduledAt,
 	}, nil
 }
 

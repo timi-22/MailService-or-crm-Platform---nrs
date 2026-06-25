@@ -29,6 +29,7 @@ func CampaignToDomain(p pmodels.Campaign) domain.Campaign {
 		Status:        p.Status,
 		HasAttachment: p.HasAttachment,
 		QueuedAt:      p.QueuedAt,
+		ScheduledAt:   p.ScheduledAt,
 		CompletedAt:   p.CompletedAt,
 	}
 }
@@ -57,6 +58,7 @@ func CampaignToPersistence(d domain.Campaign) pmodels.Campaign {
 		Status:        d.Status,
 		HasAttachment: d.HasAttachment,
 		QueuedAt:      d.QueuedAt,
+		ScheduledAt:   d.ScheduledAt,
 		CompletedAt:   d.CompletedAt,
 	}
 }

@@ -17,7 +17,8 @@ import (
 // EmailLogRepo is the GORM-backed adapter for the send feature's email-log port.
 // The same concrete type also backs the dashboard + pastemails read ports — the
 // read methods below (List / ListSince / RecentEvents) serve those views while
-// the send port only needs Create + CountNonDelivered.
+// the send port only needs Create. RecordResult is the worker-side write the
+// delivery consumer calls to transition a queued row to its terminal outcome.
 type EmailLogRepo struct {
 	db *gorm.DB
 }
@@ -72,17 +73,6 @@ func (r *EmailLogRepo) RecordResult(ctx context.Context, emailLogID, status stri
 		Model(&pmodels.EmailLog{}).
 		Where("id = ?", emailLogID).
 		Updates(updates).Error
-}
-
-// CountNonDelivered counts how many times an address has bounced or failed across
-// every campaign (case-insensitive on to_address).
-func (r *EmailLogRepo) CountNonDelivered(ctx context.Context, toAddress string) (int64, error) {
-	var count int64
-	err := r.db.WithContext(ctx).
-		Model(&pmodels.EmailLog{}).
-		Where("LOWER(to_address) = LOWER(?) AND (bounced = true OR failed = true)", toAddress).
-		Count(&count).Error
-	return count, err
 }
 
 // List returns one page of email logs (newest sent_at first) plus the total row

@@ -206,7 +206,7 @@ type ClaimsConfig struct {
 // DBName) the taxpayer sync reads from, mirroring debt-mgt's report_data_sources.
 // These seed the report_data_sources registry table.
 type DataSourceConfig struct {
-	RegistrationDB string // taxpayer records   (e.g. firs_registration)
+	RegistrationDB string // taxpayer records   (e.g. firs_tax_payers_registration)
 	IDMDB          string // office/state names  (e.g. firs_idm)
 }
 
@@ -459,7 +459,7 @@ func load() *Configuration {
 			GateEnabled:    gb("OFFICE_GATE_ENABLED", true),
 		},
 		DataSource: DataSourceConfig{
-			RegistrationDB: g("DATASOURCE_REGISTRATION_DB", "firs_registration"),
+			RegistrationDB: g("DATASOURCE_REGISTRATION_DB", "firs_tax_payers_registration"),
 			IDMDB:          g("DATASOURCE_IDM_DB", "firs_idm"),
 		},
 		Cron: CronConfig{

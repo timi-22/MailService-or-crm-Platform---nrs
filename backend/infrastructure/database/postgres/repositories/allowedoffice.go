@@ -3,8 +3,8 @@ package repositories
 import (
 	"context"
 
-	pmodels "email-service-app/infrastructure/database/postgres/models"
 	"email-service-app/infrastructure/claims"
+	pmodels "email-service-app/infrastructure/database/postgres/models"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"

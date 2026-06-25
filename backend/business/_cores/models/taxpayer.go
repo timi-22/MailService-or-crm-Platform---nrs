@@ -1,10 +1,11 @@
 package models
 
 // Taxpayer is the domain twin of one cached taxpayer record — the recipient shape
-// the audience-builder turns a filter into. office_name / state_name are already
-// denormalised onto the cache row (joined from firs_idm at sync time), so this
-// carries them without any lookup. Email/Name/TIN are the merge fields the send
-// path needs; the rest are display context for the recipient preview.
+// the audience-builder turns a filter into. office_name / state_name / tc_name are
+// already denormalised onto the cache row (joined from firs_idm at sync time), so
+// this carries them without any lookup. Email/Name/TIN are the merge fields the send
+// path needs; the rest are display context for the recipient preview and the named
+// send-variables (@office, @state, @controller …).
 type Taxpayer struct {
 	TaxpayerID string `json:"taxpayer_id"`
 	TIN        string `json:"tin"`
@@ -15,6 +16,7 @@ type Taxpayer struct {
 	OfficeName string `json:"office_name,omitempty"`
 	StateID    int    `json:"state_id"`
 	StateName  string `json:"state_name,omitempty"`
+	TCName     string `json:"tc_name,omitempty"`
 	Address    string `json:"address,omitempty"`
 	Status     string `json:"status,omitempty"`
 }

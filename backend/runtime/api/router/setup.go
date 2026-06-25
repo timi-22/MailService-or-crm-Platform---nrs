@@ -53,6 +53,8 @@ import (
 	dispatchhttp "email-service-app/business/send/dispatch/http"
 	"email-service-app/business/send/listsenders"
 	listsendershttp "email-service-app/business/send/listsenders/http"
+	"email-service-app/business/send/resolvebytaxids"
+	resolvebytaxidshttp "email-service-app/business/send/resolvebytaxids/http"
 	"email-service-app/business/send/resolvetaxpayers"
 	resolvetaxpayershttp "email-service-app/business/send/resolvetaxpayers/http"
 	"email-service-app/business/send/searchrecipients"
@@ -61,8 +63,6 @@ import (
 	taxpayerfiltershttp "email-service-app/business/send/taxpayerfilters/http"
 	"email-service-app/business/send/uploadattachments"
 	uploadattachmentshttp "email-service-app/business/send/uploadattachments/http"
-	"email-service-app/business/send/validaterecipients"
-	validaterecipientshttp "email-service-app/business/send/validaterecipients/http"
 
 	campaignget "email-service-app/business/campaign/get"
 	campaigngethttp "email-service-app/business/campaign/get/http"
@@ -74,6 +74,8 @@ import (
 	dasheventlogshttp "email-service-app/business/dashboard/eventlogs/http"
 	dashmetrics "email-service-app/business/dashboard/metrics"
 	dashmetricshttp "email-service-app/business/dashboard/metrics/http"
+	deliverabilitylist "email-service-app/business/deliverability/list"
+	deliverabilitylisthttp "email-service-app/business/deliverability/list/http"
 	pastemailsgrouped "email-service-app/business/pastemails/grouped"
 	pastemailsgroupedhttp "email-service-app/business/pastemails/grouped/http"
 	pastemailslogs "email-service-app/business/pastemails/logs"
@@ -165,7 +167,6 @@ import (
 	pwrap "email-service-app/infrastructure/database/postgres/wrapper"
 	utils "email-service-app/infrastructure/helpers"
 	"email-service-app/infrastructure/internal_services/audit_log"
-	"email-service-app/infrastructure/internal_services/dnsresolver"
 	"email-service-app/infrastructure/internal_services/jwt_service"
 	"email-service-app/infrastructure/internal_services/session"
 	"email-service-app/infrastructure/internal_services/smtp"
@@ -205,15 +206,17 @@ func Setup(app *fiber.App, d Deps) {
 	smtpCredRepo := repositories.NewSmtpCredentialRepo(d.DB.DB)
 	smtpSvc := smtp.New(d.Logger)
 
-	// Send-email adapters. smtpCredRepo doubles as the SenderRepo port; the
-	// resolver dials public DNS for address validation; tracking holds the public
-	// base URL (for pixel/click URLs) + DB; sse relays worker progress over Redis.
+	// Send-email adapters. smtpCredRepo doubles as the SenderRepo port; tracking
+	// holds the public base URL (for pixel/click URLs) + DB; sse relays worker
+	// progress over Redis.
 	campaignRepo := repositories.NewCampaignRepo(d.DB.DB)
 	emailLogRepo := repositories.NewEmailLogRepo(d.DB.DB)
 	recipientRepo := repositories.NewRecipientRepo(d.DB.DB)
 	taxpayerRepo := repositories.NewTaxpayerRepo(d.DB.DB)
 	attachmentRepo := repositories.NewAttachmentRepo(d.DB.DB)
-	resolver := dnsresolver.New()
+	// Same suppression-ledger repo the worker writes failures through; here the admin
+	// Email Deliverability page reads it back (the List read port).
+	deliverabilityRepo := repositories.NewEmailDeliverabilityRepo(d.DB.DB)
 	trackingSvc := tracking.New(d.DB.DB, d.Cfg.App.URL, d.Logger)
 	sseSvc := sse.New(d.Cache.Client, d.Logger)
 
@@ -525,6 +528,13 @@ func Setup(app *fiber.App, d Deps) {
 	pe.Get("/summary", pastemailssummaryhttp.Handler(pastemailssummary.UseCase{Logs: emailLogRepo}))
 	pe.Get("/grouped", pastemailsgroupedhttp.Handler(pastemailsgrouped.UseCase{Logs: emailLogRepo}))
 
+	// ── Email deliverability — authenticated. The suppression ledger behind the admin
+	// page: one page of failed-address rows (newest failure first), searchable by email
+	// OR recipient id. Globally keyed by address (no office column), so this read carries
+	// no coverage scope; suppress_threshold rides the envelope so the FE can explain
+	// which rows are badged dead.
+	api.Get("/deliverability", authMw, deliverabilitylisthttp.Handler(deliverabilitylist.UseCase{Ledger: deliverabilityRepo}))
+
 	// ── Senders directory — authenticated. The unified, office-scoped sender
 	// picker across every channel; ?channel=&provider= select the smtp / mailgun /
 	// sms / rcs view. Distinct from the legacy /send-email/senders (SMTP-credential
@@ -550,9 +560,7 @@ func Setup(app *fiber.App, d Deps) {
 	// the local taxpayer cache — no cross-DB hit on the request path.
 	se.Get("/taxpayer-filters", taxpayerfiltershttp.Handler(taxpayerfilters.UseCase{Taxpayers: taxpayerRepo}))
 	se.Get("/taxpayers", resolvetaxpayershttp.Handler(resolvetaxpayers.UseCase{Taxpayers: taxpayerRepo}))
-	se.Post("/validate-recipients", validaterecipientshttp.Handler(validaterecipients.UseCase{
-		EmailLogs: emailLogRepo, Resolver: resolver,
-	}))
+	se.Post("/taxpayers/by-taxids", resolvebytaxidshttp.Handler(resolvebytaxids.UseCase{Taxpayers: taxpayerRepo}))
 	se.Post("/upload-attachments", uploadattachmentshttp.Handler(
 		uploadattachments.UseCase{Store: d.Store, Attachments: attachmentRepo},
 		d.Cfg.Attachment.MaxSizeBytes, d.Cfg.Attachment.MaxCount,
@@ -666,6 +674,7 @@ func Setup(app *fiber.App, d Deps) {
 	app.Get("/send-email", func(c *fiber.Ctx) error { return c.SendFile("./frontend/send-email/index.html") })
 	app.Get("/profile", func(c *fiber.Ctx) error { return c.SendFile("./frontend/profile/index.html") })
 	app.Get("/past-emails", func(c *fiber.Ctx) error { return c.SendFile("./frontend/past-emails/index.html") })
+	app.Get("/email-deliverability", func(c *fiber.Ctx) error { return c.SendFile("./frontend/email-deliverability/index.html") })
 	// New surfaces: the mini-CRM, the support desk, the multi-channel composer, and
 	// the channel-settings page. Same CWD-relative serving as the legacy pages above.
 	app.Get("/contacts", func(c *fiber.Ctx) error { return c.SendFile("./frontend/contacts/index.html") })

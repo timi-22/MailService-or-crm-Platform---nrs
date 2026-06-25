@@ -1,0 +1,514 @@
+/* ============================================================
+   email-deliverability/styles.css — MailService
+   Layout/feel matches the email-addresses page (ea-) with an
+   ed- prefix; read-only searchable ledger with status badges.
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap');
+
+body {
+    font-family: 'DM Sans', sans-serif;
+}
+
+/* Same ambient background mesh as the sibling admin pages */
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 70% 50% at 15% 0%,  rgba(185,28,28,0.055) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 40% at 85% 100%, rgba(185,28,28,0.035) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 60% at 50% 50%,  rgba(120,10,10,0.018) 0%, transparent 80%);
+    transition: background 0.4s;
+}
+
+[data-theme="dark"] body::after {
+    background:
+        radial-gradient(ellipse 70% 50% at 15% 0%,  rgba(220,38,38,0.09) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 40% at 85% 100%, rgba(185,28,28,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 60% at 50% 50%,  rgba(120,10,10,0.04) 0%, transparent 80%);
+}
+
+/* Page wrapper */
+.ed-page {
+    min-height: 100vh;
+    padding-bottom: var(--sp-3, 3rem);
+}
+
+.ed-container {
+    padding-top: var(--sp-8, 2rem);
+    padding-bottom: var(--sp-8, 2rem);
+}
+
+/* ============================================================
+   PAGE HEADER
+   ============================================================ */
+.ed-header {
+    margin-bottom: var(--sp-8, 2rem);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--sp-4, 1rem);
+    flex-wrap: wrap;
+    padding-bottom: var(--sp-6, 1.5rem);
+    border-bottom: 1px solid var(--border-color);
+    animation: ed-fade-up 0.4s ease both;
+}
+
+.ed-header__left {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1, 0.25rem);
+    max-width: 640px;
+}
+
+.ed-header__eyebrow {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--ms-red);
+    font-family: 'DM Mono', monospace;
+    opacity: 0.85;
+}
+
+.ed-header__title {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
+    line-height: 1.1;
+    margin: 0;
+}
+
+.ed-header__sub {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 400;
+    margin-top: var(--sp-1);
+    line-height: 1.45;
+}
+
+/* ============================================================
+   SEARCH
+   ============================================================ */
+.ed-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 260px;
+}
+
+.ed-search__icon {
+    position: absolute;
+    left: 0.7rem;
+    width: 15px;
+    height: 15px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.ed-search__input {
+    width: 100%;
+    padding: 0.55rem 0.8rem 0.55rem 2.1rem;
+    font-size: 0.8rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-md, 8px);
+    background: var(--input-bg, var(--bg-primary));
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    box-sizing: border-box;
+}
+
+.ed-search__input:focus {
+    outline: none;
+    border-color: var(--ms-red);
+    box-shadow: 0 0 0 3px rgba(185,28,28,0.08);
+}
+
+/* ============================================================
+   BUTTONS (pager)
+   ============================================================ */
+.ed-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: 0.45rem 0.9rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: var(--r-md, 8px);
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s ease;
+    font-family: 'DM Sans', sans-serif;
+    line-height: 1;
+}
+
+.ed-btn:active { transform: scale(0.97); }
+
+.ed-btn--ghost {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+.ed-btn--ghost:hover:not(:disabled) {
+    background: var(--bg-tertiary);
+    border-color: var(--border-strong);
+}
+.ed-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* ============================================================
+   STATS STRIP
+   ============================================================ */
+.ed-stats {
+    display: flex;
+    gap: var(--sp-3, 0.75rem);
+    margin-bottom: var(--sp-8, 2rem);
+    animation: ed-fade-up 0.4s ease 0.06s both;
+    flex-wrap: wrap;
+}
+
+.ed-stat {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-lg, 12px);
+    padding: var(--sp-4, 1rem);
+    min-width: 150px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1, 0.25rem);
+    position: relative;
+    overflow: hidden;
+    transition: box-shadow 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.ed-stat::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: transparent;
+    transition: background 0.2s;
+}
+
+.ed-stat:hover {
+    box-shadow: 0 4px 20px rgba(0,0,0,0.07);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+}
+
+.ed-stat:hover::before { background: var(--ms-red); }
+
+.ed-stat__label {
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+}
+
+.ed-stat__value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.04em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.ed-stat__hint {
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    margin-top: 2px;
+}
+
+/* ============================================================
+   SECTION HEAD
+   ============================================================ */
+.ed-section-head {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2, 0.5rem);
+    margin-bottom: var(--sp-4, 1rem);
+}
+
+.ed-section-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+}
+
+.ed-section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border-color);
+}
+
+/* ============================================================
+   TABLE CARD
+   ============================================================ */
+.ed-table-section {
+    animation: ed-fade-up 0.4s ease 0.13s both;
+}
+
+.ed-table-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-lg, 12px);
+    overflow: hidden;
+    transition: box-shadow 0.2s, border-color 0.2s;
+}
+
+.ed-table-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+
+.ed-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.ed-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+}
+
+.ed-table thead {
+    background: var(--bg-secondary);
+}
+
+.ed-table th {
+    text-align: left;
+    padding: var(--sp-2, 0.5rem) var(--sp-4, 1rem);
+    font-size: 0.62rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-color);
+    font-family: 'DM Mono', monospace;
+    white-space: nowrap;
+}
+
+.ed-table th:first-child {
+    width: 44px;
+    text-align: center;
+}
+
+.ed-table tbody tr {
+    border-bottom: 1px solid var(--border-color);
+    transition: background 0.12s;
+}
+
+.ed-table tbody tr:last-child { border-bottom: none; }
+.ed-table tbody tr:hover { background: var(--bg-secondary); }
+
+/* Suppressed rows get a faint red wash so dead addresses stand out at a glance */
+.ed-row--suppressed { background: rgba(185,28,28,0.035); }
+.ed-row--suppressed:hover { background: rgba(185,28,28,0.06); }
+
+.ed-table td {
+    padding: var(--sp-3, 0.75rem) var(--sp-4, 1rem);
+    color: var(--text-primary);
+    vertical-align: middle;
+}
+
+.td-idx {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.ed-email {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ms-red);
+    word-break: break-all;
+}
+
+/* Recipient cell: id over a small type tag */
+.ed-recipient {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    align-items: flex-start;
+}
+
+.ed-recipient__id {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-primary);
+}
+
+.ed-type {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.58rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 1px 7px;
+    border-radius: 100px;
+    font-family: 'DM Mono', monospace;
+    background: var(--bg-tertiary, rgba(0,0,0,0.06));
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+}
+
+.ed-type--taxpayer   { color: #1d4ed8; background: rgba(29,78,216,0.08);  border-color: rgba(29,78,216,0.18); }
+.ed-type--staff      { color: #7c3aed; background: rgba(124,58,237,0.08); border-color: rgba(124,58,237,0.18); }
+.ed-type--consultant { color: #0d9488; background: rgba(13,148,136,0.08); border-color: rgba(13,148,136,0.18); }
+
+/* Failure count pill */
+.ed-count,
+.ed-count--bad {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 100px;
+    font-family: 'DM Mono', monospace;
+    font-variant-numeric: tabular-nums;
+}
+.ed-count {
+    color: var(--text-secondary, var(--text-muted));
+    background: var(--bg-tertiary, rgba(0,0,0,0.06));
+}
+.ed-count--bad {
+    color: var(--ms-red);
+    background: rgba(185,28,28,0.1);
+}
+
+/* Last reason — clamp long strings, full text on hover (title attr) */
+.ed-reason {
+    display: inline-block;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+    font-size: 0.74rem;
+    color: var(--text-secondary, var(--text-muted));
+}
+
+.ed-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+/* Status badge */
+.ed-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3px 9px;
+    border-radius: 100px;
+    font-family: 'DM Mono', monospace;
+    white-space: nowrap;
+}
+
+.ed-badge--active {
+    color: #15803d;
+    background: rgba(22,163,74,0.1);
+    border: 1px solid rgba(22,163,74,0.2);
+}
+
+.ed-badge--suppressed {
+    color: var(--ms-red);
+    background: rgba(185,28,28,0.1);
+    border: 1px solid rgba(185,28,28,0.22);
+}
+
+/* ============================================================
+   PAGER
+   ============================================================ */
+.ed-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-4, 1rem);
+    margin-top: var(--sp-6, 1.5rem);
+}
+
+.ed-pager__info {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   LOADING / EMPTY / ERROR
+   ============================================================ */
+.ed-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-3);
+    min-height: 40vh;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+.ed-loading__spinner {
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--border-color);
+    border-top-color: var(--ms-red);
+    border-radius: 50%;
+    animation: ed-spin 0.7s linear infinite;
+}
+
+@keyframes ed-spin { to { transform: rotate(360deg); } }
+
+.ed-empty,
+.ed-error {
+    padding: var(--sp-12, 3rem) 0;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes ed-fade-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 720px) {
+    .ed-header { flex-direction: column; align-items: stretch; }
+    .ed-search { min-width: 0; width: 100%; }
+}
+
+@media (max-width: 640px) {
+    .ed-table th,
+    .ed-table td { padding: var(--sp-2, 0.5rem) var(--sp-3, 0.75rem); font-size: 0.73rem; }
+    .ed-reason { max-width: 140px; }
+}

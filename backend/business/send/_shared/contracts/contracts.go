@@ -36,16 +36,12 @@ type CampaignRepo interface {
 	SetHasAttachment(ctx context.Context, campaignID string, has bool) error
 }
 
-// EmailLogRepo is the persistence port for the per-recipient log rows. Dispatch
-// creates one row per recipient; validation counts an address's prior failures.
+// EmailLogRepo is the persistence port for the per-recipient log rows: the dispatch
+// use-case creates one row per recipient (status "queued"), which the worker later
+// transitions to "sent" / "failed".
 type EmailLogRepo interface {
 	// Create inserts a new email-log row (status "queued") for one recipient.
 	Create(ctx context.Context, l *models.EmailLog) error
-
-	// CountNonDelivered returns how many times an address has bounced or failed
-	// across every campaign (case-insensitive). The validate use-case flags an
-	// address once this reaches the non-delivery threshold.
-	CountNonDelivered(ctx context.Context, toAddress string) (int64, error)
 }
 
 // RecipientRepo is the read port behind the recipient autocomplete.

@@ -30,5 +30,8 @@ type Campaign struct {
 	Status        string     `json:"status"`
 	HasAttachment bool       `json:"has_attachment"`
 	QueuedAt      *time.Time `json:"queued_at"`
-	CompletedAt   *time.Time `json:"completed_at"`
+	// ScheduledAt, when set, is the future instant this campaign's jobs were deferred
+	// to (the dispatch published them with a broker delay). Nil for an immediate send.
+	ScheduledAt *time.Time `json:"scheduled_at"`
+	CompletedAt *time.Time `json:"completed_at"`
 }

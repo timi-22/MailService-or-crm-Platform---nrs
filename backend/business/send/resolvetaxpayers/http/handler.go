@@ -7,18 +7,20 @@ import (
 	"email-service-app/business/_cores/models"
 	"email-service-app/business/send/_shared/contracts"
 	"email-service-app/business/send/resolvetaxpayers"
-	utils "email-service-app/infrastructure/helpers"
 	"email-service-app/infrastructure/claims/useclaims"
+	utils "email-service-app/infrastructure/helpers"
 
 	"github.com/gofiber/fiber/v2"
 )
 
 // Handler adapts GET /api/v1/send-email/taxpayers onto the resolve use-case. The
-// filter rides the query string: office_ids (comma-separated), state_id, tin, q.
-// The envelope is {success, taxpayers, total} — taxpayers is the page, total the
-// full match count (so the FE can offer "add all N" even when the page is smaller).
-// limit defaults to 50 (preview); the FE passes a large limit to pull the whole
-// audience for a send. total is always present, so a truncated page is visible.
+// filter rides the query string: office_ids + state_ids (comma-separated; state_id
+// is still accepted for a single state), tin, q, and the except_office_ids /
+// except_state_ids / except_taxids exclusions. The envelope is {success, taxpayers,
+// total} — taxpayers is the page, total the full match count (so the FE can offer
+// "add all N" even when the page is smaller). limit defaults to 50 (preview); the FE
+// passes a large limit to pull the whole audience for a send. total is always present,
+// so a truncated page is visible.
 func Handler(uc resolvetaxpayers.UseCase) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		limit := c.QueryInt("limit", 50)
@@ -50,14 +52,27 @@ func Handler(uc resolvetaxpayers.UseCase) fiber.Handler {
 			}
 		}
 
+		// state_ids (comma list) is the multi-state selector; fall back to a single
+		// state_id for the simple preview. except_* carve specific offices / states /
+		// tax IDs back out of the selected set.
+		stateIDs := parseIDs(c.Query("state_ids", ""))
+		if len(stateIDs) == 0 {
+			if sid := c.QueryInt("state_id", 0); sid > 0 {
+				stateIDs = []int{sid}
+			}
+		}
+
 		out, err := uc.Execute(c.UserContext(), resolvetaxpayers.Input{
 			Filter: contracts.TaxpayerQuery{
-				OfficeIDs: officeIDs,
-				StateID:   c.QueryInt("state_id", 0),
-				TIN:       strings.TrimSpace(c.Query("tin", "")),
-				Search:    strings.TrimSpace(c.Query("q", "")),
-				Limit:     limit,
-				Offset:    offset,
+				OfficeIDs:       officeIDs,
+				StateIDs:        stateIDs,
+				TIN:             strings.TrimSpace(c.Query("tin", "")),
+				Search:          strings.TrimSpace(c.Query("q", "")),
+				ExceptOfficeIDs: parseIDs(c.Query("except_office_ids", "")),
+				ExceptStateIDs:  parseIDs(c.Query("except_state_ids", "")),
+				ExceptTaxIDs:    parseStrs(c.Query("except_taxids", "")),
+				Limit:           limit,
+				Offset:          offset,
 			},
 		})
 		if err != nil {
@@ -115,6 +130,23 @@ func parseIDs(s string) []int {
 	for _, p := range parts {
 		if n, err := strconv.Atoi(strings.TrimSpace(p)); err == nil && n > 0 {
 			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// parseStrs splits a comma-separated string list (e.g. except_taxids), trimming each
+// entry and dropping blanks. Tax IDs are opaque strings, so no numeric coercion.
+func parseStrs(s string) []string {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return nil
+	}
+	parts := strings.Split(s, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
 		}
 	}
 	return out

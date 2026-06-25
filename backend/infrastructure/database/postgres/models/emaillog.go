@@ -15,12 +15,15 @@ type EmailLog struct {
 	// Channel/Provider default to email/smtp; the email path never changes them, so
 	// existing rows + the wire contract are unchanged. They let a unified messages
 	// view union email_logs with message_logs without forking the read model.
-	Channel       string     `gorm:"column:channel;type:varchar(16);default:'email';index" json:"channel"`
-	Provider      string     `gorm:"column:provider;type:varchar(20);default:'smtp'"       json:"provider"`
-	FromAddress   string     `gorm:"column:from_address;type:varchar(200);not null;index"  json:"from_address"`
-	ReplyTo       string     `gorm:"column:reply_to;type:varchar(200)"                     json:"reply_to"`
-	ToAddress     string     `gorm:"column:to_address;type:varchar(200);not null;index"    json:"to_address"`
-	Subject       string     `gorm:"column:subject;type:varchar(500)"                      json:"subject"`
+	Channel     string `gorm:"column:channel;type:varchar(16);default:'email';index" json:"channel"`
+	Provider    string `gorm:"column:provider;type:varchar(20);default:'smtp'"       json:"provider"`
+	FromAddress string `gorm:"column:from_address;type:varchar(200);not null;index"  json:"from_address"`
+	ReplyTo     string `gorm:"column:reply_to;type:varchar(200)"                     json:"reply_to"`
+	ToAddress   string `gorm:"column:to_address;type:varchar(200);not null;index"    json:"to_address"`
+	Subject     string `gorm:"column:subject;type:varchar(500)"                      json:"subject"`
+	// Body — the actual personalised email sent to this recipient (template after the
+	// taxpayer merge). text, nullable so AutoMigrate backfills legacy rows with NULL.
+	Body          string     `gorm:"column:body;type:text"                                 json:"body"`
 	HasAttachment bool       `gorm:"column:has_attachment;default:false"                   json:"has_attachment"`
 	SentAt        *time.Time `gorm:"column:sent_at;index"                                  json:"sent_at"`
 	DeliveredAt   *time.Time `gorm:"column:delivered_at"                                   json:"delivered_at"`

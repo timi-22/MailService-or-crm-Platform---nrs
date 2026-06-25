@@ -18,6 +18,7 @@ func TaxpayerToDomain(p pmodels.TaxpayerDetail) domain.Taxpayer {
 		OfficeName: p.OfficeName,
 		StateID:    p.StateID,
 		StateName:  p.StateName,
+		TCName:     p.TCName,
 		Address:    p.Address,
 		Status:     p.Status,
 	}

@@ -10,6 +10,7 @@ const AuthNavModel = (() => {
         { id: 'email-addresses', label: 'Email Addresses', icon: '📧', color: 'red',    href: '/email-addresses' },
         { id: 'profile',         label: 'Profile',         icon: '👤', color: 'green',  href: '/profile' },
         { id: 'past-emails',     label: 'Past Emails',     icon: '📂', color: 'amber',  href: '/past-emails' },
+        { id: 'email-deliverability', label: 'Deliverability', icon: '🚫', color: 'red', href: '/email-deliverability' },
         { id: 'recently-contacted', label: 'Recently Contacted', icon: '🕘', color: 'amber', href: '/recently-contacted' },
         { id: 'senders',         label: 'Senders',         icon: '📤', color: 'purple', href: '/senders' },
         { id: 'send-email',      label: 'Send Email',      icon: '✉️', color: 'teal',   href: '/send-email' },

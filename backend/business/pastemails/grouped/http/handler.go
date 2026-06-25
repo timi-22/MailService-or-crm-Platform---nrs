@@ -6,8 +6,8 @@ package http
 import (
 	domain "email-service-app/business/_cores/models"
 	"email-service-app/business/pastemails/grouped"
-	utils "email-service-app/infrastructure/helpers"
 	"email-service-app/infrastructure/claims/useclaims"
+	utils "email-service-app/infrastructure/helpers"
 
 	"github.com/gofiber/fiber/v2"
 )

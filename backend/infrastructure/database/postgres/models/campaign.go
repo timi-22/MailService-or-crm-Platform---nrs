@@ -27,7 +27,11 @@ type Campaign struct {
 	Status        string     `gorm:"column:status;type:varchar(20);default:'queued';index" json:"status"`
 	HasAttachment bool       `gorm:"column:has_attachment;default:false"                   json:"has_attachment"`
 	QueuedAt      *time.Time `gorm:"column:queued_at"                                      json:"queued_at"`
-	CompletedAt   *time.Time `gorm:"column:completed_at"                                   json:"completed_at"`
+	// ScheduledAt — the future instant a scheduled send was deferred to (the dispatch
+	// published its jobs with a broker delay). Nil for an immediate send. Nullable so
+	// AutoMigrate backfills every pre-existing row with NULL.
+	ScheduledAt *time.Time `gorm:"column:scheduled_at"                                   json:"scheduled_at"`
+	CompletedAt *time.Time `gorm:"column:completed_at"                                   json:"completed_at"`
 }
 
 func (Campaign) TableName() string { return "campaigns" }

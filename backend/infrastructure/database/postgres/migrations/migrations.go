@@ -18,8 +18,9 @@ import (
 // Registry is every persistence model in safe AutoMigrate order (parents before
 // children). Adding a table = adding its model here — no reflection, no
 // per-package side-effect registration, so the full schema is auditable in one
-// place. RecipientValidation from the legacy schema is deliberately absent: the
-// hexagonal validaterecipients use-case validates in-flight without a table.
+// place. RecipientValidation from the legacy schema is deliberately absent:
+// per-address deliverability is now tracked by email_deliverability (the
+// send-time suppression ledger), so there is no pre-send DNS validation table.
 func Registry() []interface{} {
 	return []interface{}{
 		&models.User{},
@@ -54,6 +55,8 @@ func Registry() []interface{} {
 		&models.CachedState{},
 		&models.CachedOffice{},
 		&models.TaxpayerDetail{},
+		// Suppression ledger consulted before every send — standalone, no FK.
+		&models.EmailDeliverability{},
 	}
 }
 
@@ -211,6 +214,15 @@ func createIndexes(db *gorm.DB) error {
 		// enforced by the composite unique index AutoMigrate builds from the tags.
 		`CREATE INDEX IF NOT EXISTS idx_senders_office_channel
 		    ON senders (office_id, channel, is_default DESC, sent_count DESC)`,
+
+		// ── Email deliverability ledger: the FE page is searched by EITHER the
+		// email address OR the recipient id (taxpayer / staff / consultant — all
+		// strings), so both get a case-insensitive functional index. The primary
+		// key already covers the worker's exact-match gate read.
+		`CREATE INDEX IF NOT EXISTS idx_deliverability_email_lower
+		    ON email_deliverability (lower(email_address))`,
+		`CREATE INDEX IF NOT EXISTS idx_deliverability_recipient_lower
+		    ON email_deliverability (lower(recipient_id))`,
 	}
 
 	for _, s := range stmts {

@@ -8,23 +8,55 @@ import (
 	"gorm.io/gorm"
 )
 
-// ── Assumed external schema — the SINGLE point of change if the firs_* DBs differ ──
+// ── Real external schema (FIRS) — the SINGLE point of change if the DBs differ ──
 //
 // These readers issue read-only raw SQL against the external sources opened by the
-// connection.Registry (firs_idm, firs_registration). Each SELECT's output column
-// names match our cache-model `gorm:"column:…"` tags so GORM's Scan maps them
-// directly. If a source's real table/column names differ in an environment, edit
-// only these constants — the sync service and cache repo are schema-agnostic.
+// connection.Registry (firs_idm, firs_tax_payers_registration). Each SELECT aliases
+// its output columns to our cache-model `gorm:"column:…"` tags so GORM's Scan maps
+// them directly. The identifiers below are the REAL FIRS schema, mirrored from the
+// sibling services (notification-service / debt-mgt-service / report-service):
+//
+//   - firs_tax_payers_registration.tbl_taxpayers — camelCase, double-quoted columns.
+//     The display name is businessName, falling back to individualName. The office id
+//     ("taxOffice") lives ON the taxpayer row, so there is NO ledger join: coverage
+//     scoping reads office straight from here. There is no state on the taxpayer —
+//     state is the office's state, backfilled by the sync from the office cache.
+//   - firs_idm."sys-idm-office" — id, title (name), "taxController" (the controller
+//     NAME, a plain column), "stateId". Hyphenated table name MUST stay quoted.
+//   - firs_idm.sys_idm_states — id, title (the state name).
+//
+// If a source's real table/column names differ in an environment, edit only these
+// constants — the sync service and cache repo are schema-agnostic.
 const (
-	// firs_idm — authoritative office + state names.
-	sqlIDMOffices = `SELECT office_id, name, state_id FROM offices`
-	sqlIDMStates  = `SELECT state_id, name FROM states`
+	// firs_idm — authoritative office name + tax-controller name + state link.
+	sqlIDMOffices = `SELECT o.id AS office_id, BTRIM(o.title) AS name, ` +
+		`o."taxController" AS tax_controller, o."stateId" AS state_id ` +
+		`FROM "sys-idm-office" o`
 
-	// firs_registration — the taxpayer roll. taxpayer_id is the external PK; office_id
-	// / state_id link to IDM. office_name / state_name are deliberately NOT read here:
-	// the sync service denormalises them from the local cache so this read never
-	// crosses into firs_idm.
-	sqlRegistrationTaxpayers = `SELECT taxpayer_id, tin, name, email, phone, office_id, state_id, address, status FROM taxpayers`
+	// firs_idm — authoritative state names.
+	sqlIDMStates = `SELECT s.id AS state_id, BTRIM(s.title) AS name FROM sys_idm_states s`
+
+	// firs_tax_payers_registration — the taxpayer roll. taxId is both our PK and TIN
+	// (they are the same number in FIRS). office_id is read straight off "taxOffice"
+	// (guarded to a clean int; 0 when absent/non-numeric). state_id / office_name /
+	// state_name / tc_name are deliberately NOT read here — the sync service backfills
+	// the state and denormalises the names from the local cache, so this read never
+	// crosses into firs_idm. Rows without a usable email are skipped at source: an
+	// email-recipient cache has no use for them (this is source-data hygiene, not the
+	// per-send DNS validation that was removed).
+	sqlRegistrationTaxpayers = `SELECT "taxId" AS taxpayer_id, ` +
+		`"taxId" AS tin, ` +
+		`COALESCE(NULLIF("businessName", ''), "individualName") AS name, ` +
+		`LOWER(BTRIM("businessEmail")) AS email, ` +
+		`"businessPhoneNumber" AS phone, ` +
+		`"businessAddress" AS address, ` +
+		`CASE WHEN BTRIM("taxOffice"::text) ~ '^[0-9]+$' THEN BTRIM("taxOffice"::text)::int ELSE 0 END AS office_id, ` +
+		`"accountStatus" AS status ` +
+		`FROM tbl_taxpayers ` +
+		`WHERE "taxId" IS NOT NULL AND BTRIM("taxId") <> '' ` +
+		`AND BTRIM("businessEmail") <> '' ` +
+		`AND "businessEmail" NOT ILIKE 'INACTIVE-%' ` +
+		`AND "businessEmail" LIKE '%@%'`
 )
 
 // IDMSource reads office/state names from a firs_idm database handle.
@@ -35,7 +67,7 @@ type IDMSource struct {
 // NewIDMSource adopts an external firs_idm gorm handle (from the registry).
 func NewIDMSource(db *gorm.DB) *IDMSource { return &IDMSource{db: db} }
 
-// Offices reads every office (office_id, name, state_id) from firs_idm.
+// Offices reads every office (office_id, name, tax_controller, state_id) from firs_idm.
 func (s *IDMSource) Offices(ctx context.Context) ([]pmodels.CachedOffice, error) {
 	var rows []pmodels.CachedOffice
 	if err := s.db.WithContext(ctx).Raw(sqlIDMOffices).Scan(&rows).Error; err != nil {
@@ -61,9 +93,10 @@ type RegistrationSource struct {
 // NewRegistrationSource adopts an external firs_registration gorm handle.
 func NewRegistrationSource(db *gorm.DB) *RegistrationSource { return &RegistrationSource{db: db} }
 
-// Taxpayers reads the taxpayer roll from firs_registration. The returned rows carry
-// no office_name / state_name / synced_at — the sync service fills those before the
-// upsert.
+// Taxpayers reads the taxpayer roll from firs_tax_payers_registration. The returned
+// rows carry an office_id but no state_id / office_name / state_name / tc_name /
+// synced_at — the sync service backfills the state from the office and denormalises
+// the names from the local cache before the upsert.
 func (s *RegistrationSource) Taxpayers(ctx context.Context) ([]pmodels.TaxpayerDetail, error) {
 	var rows []pmodels.TaxpayerDetail
 	if err := s.db.WithContext(ctx).Raw(sqlRegistrationTaxpayers).Scan(&rows).Error; err != nil {

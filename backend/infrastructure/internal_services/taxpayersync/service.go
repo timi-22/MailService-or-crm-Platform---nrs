@@ -7,11 +7,11 @@
 //   - SyncOfficeNames  — nightly  (IDM_NAMES_CRON):   firs_idm → cached_{offices,states}
 //   - SyncTaxpayers     — every 2h (TAXPAYER_SYNC_CRON): firs_registration → taxpayer_details
 //
-// The taxpayer sync denormalises office_name / state_name from the freshly-cached
-// name tables (an in-memory map join, never a cross-DB query) so the recipient
-// audience-builder reads names without ever touching firs_idm. Both entry points are
-// best-effort and idempotent: a source that did not open is logged and skipped, not
-// fatal — the worker keeps running.
+// The taxpayer sync denormalises office_name / state_name / tc_name (the tax
+// controller) from the freshly-cached name tables (an in-memory map join, never a
+// cross-DB query) so the recipient audience-builder reads names without ever touching
+// firs_idm. Both entry points are best-effort and idempotent: a source that did not
+// open is logged and skipped, not fatal — the worker keeps running.
 package taxpayersync
 
 import (
@@ -92,7 +92,7 @@ func (s *Service) SyncTaxpayers(ctx context.Context) error {
 	src := repositories.NewRegistrationSource(regDB)
 
 	// Local name maps for the denormalised join (read once from the small caches).
-	officeNames, officeStates, err := s.cache.OfficeMaps(ctx)
+	officeNames, officeStates, officeControllers, err := s.cache.OfficeMaps(ctx)
 	if err != nil {
 		return fmt.Errorf("load office maps: %w", err)
 	}
@@ -108,14 +108,15 @@ func (s *Service) SyncTaxpayers(ctx context.Context) error {
 
 	now := time.Now().UTC()
 	for i := range rows {
-		// Backfill a missing state from the office's state — registration records
-		// often carry only the office.
+		// Backfill the state from the office's state — the registration record carries
+		// only the office ("taxOffice"); state is an attribute of the office in IDM.
 		if rows[i].StateID == 0 {
 			if sid, ok := officeStates[rows[i].OfficeID]; ok {
 				rows[i].StateID = sid
 			}
 		}
 		rows[i].OfficeName = officeNames[rows[i].OfficeID]
+		rows[i].TCName = officeControllers[rows[i].OfficeID]
 		rows[i].StateName = stateNames[rows[i].StateID]
 		rows[i].SyncedAt = now
 	}

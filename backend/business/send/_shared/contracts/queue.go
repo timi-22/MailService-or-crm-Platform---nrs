@@ -17,6 +17,14 @@ type EmailJob struct {
 
 	ToEmail string
 
+	// Recipient identity for the deliverability ledger. RecipientID is the taxpayer
+	// / staff / consultant id (a string in every id space) and RecipientType tags
+	// which id space it is (models.RecipientTaxpayer / RecipientStaff /
+	// RecipientConsultant). The worker stamps them onto the suppression row it upserts
+	// after a failed send, so the ledger records who the dead address belonged to.
+	RecipientID   string
+	RecipientType string
+
 	FromEmail string
 	FromName  string
 	ReplyTo   string
@@ -56,4 +64,13 @@ type EmailAttachment struct {
 // adapter (the infra rabbitmq wrapper) serialises the job and enqueues it.
 type EmailQueue interface {
 	Publish(ctx context.Context, job EmailJob) error
+
+	// PublishWithDelay enqueues a job for FIRST delivery after `delay` — the mechanism
+	// behind a scheduled send. The broker owns the wait (a TTL holding queue that
+	// dead-letters back onto the main queue when the delay elapses), so a producer or
+	// worker restart can never drop a scheduled job. A delay <= 0 is equivalent to
+	// Publish. When the job finally lands, the worker runs the normal path — including
+	// the deliverability gate — so suppression is evaluated at real send time, not
+	// schedule time.
+	PublishWithDelay(ctx context.Context, job EmailJob, delay time.Duration) error
 }

@@ -19,8 +19,8 @@ import (
 	domain "email-service-app/business/_cores/models"
 	"email-service-app/business/identity/_shared/contracts"
 	rwrap "email-service-app/infrastructure/cache/redis/wrapper"
-	"email-service-app/infrastructure/internal_services/jwt_service"
 	"email-service-app/infrastructure/claims"
+	"email-service-app/infrastructure/internal_services/jwt_service"
 
 	"go.uber.org/zap"
 )

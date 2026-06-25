@@ -45,6 +45,10 @@ type EmailJob struct {
 	// Recipient
 	ToEmail string `json:"to_email"`
 	ToName  string `json:"to_name"`
+	// Recipient identity for the deliverability ledger (taxpayer/staff/consultant id
+	// + which id space it is). Carried so the worker can attribute a failed address.
+	RecipientID   string `json:"recipient_id,omitempty"`
+	RecipientType string `json:"recipient_type,omitempty"`
 	// Sender (snapshot of the SmtpCredential at dispatch time)
 	FromEmail string `json:"from_email"`
 	FromName  string `json:"from_name"`

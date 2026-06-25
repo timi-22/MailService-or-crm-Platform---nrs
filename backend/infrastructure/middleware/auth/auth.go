@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	utils "email-service-app/infrastructure/helpers"
-	"email-service-app/infrastructure/internal_services/jwt_service"
 	"email-service-app/infrastructure/claims"
 	"email-service-app/infrastructure/claims/useclaims"
+	utils "email-service-app/infrastructure/helpers"
+	"email-service-app/infrastructure/internal_services/jwt_service"
 
 	"github.com/gofiber/fiber/v2"
 	goredis "github.com/redis/go-redis/v9"

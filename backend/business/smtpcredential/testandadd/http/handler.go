@@ -2,8 +2,8 @@ package http
 
 import (
 	"email-service-app/business/smtpcredential/testandadd"
-	utils "email-service-app/infrastructure/helpers"
 	"email-service-app/infrastructure/claims/useclaims"
+	utils "email-service-app/infrastructure/helpers"
 
 	"github.com/gofiber/fiber/v2"
 )

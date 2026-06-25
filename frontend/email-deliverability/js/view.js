@@ -1,4 +1,4 @@
-/* email-deliverability/js/view.js — MailService */
+/* email-deliverability/js/view.js — E-mailing Client */
 'use strict';
 
 const EmailDeliverabilityView = (() => {
@@ -45,7 +45,7 @@ const EmailDeliverabilityView = (() => {
                 <div class="ed-container ms-container">
                     <div class="ed-header">
                         <div class="ed-header__left">
-                            <span class="ed-header__eyebrow">MailService</span>
+                            <span class="ed-header__eyebrow">E-mailing Client</span>
                             <h1 class="ed-header__title">Email Deliverability</h1>
                             <p class="ed-header__sub">Addresses that have bounced — searchable by email or recipient id. An address is suppressed once its failures exceed the threshold.</p>
                         </div>

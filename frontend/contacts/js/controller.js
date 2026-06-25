@@ -1,6 +1,9 @@
 /* ============================================================
-   contacts/js/controller.js  —  MailService CRM
-   Wires ContactsModel ↔ ContactsView.
+   contacts/js/controller.js  —  E-mailing Client CRM
+   Wires ContactsModel (read-only directory) ↔ ContactsView.
+   The directory is a projection over taxpayer_details ∪
+   consultants — list + filter + a read-only detail drawer.
+   No create / edit / delete / notes (each source owns writes).
    ============================================================ */
 'use strict';
 
@@ -10,28 +13,22 @@ const ContactsController = (() => {
     const V = ContactsView;
 
     let _searchTimer = null;
-    let _modalMode   = 'create'; // 'create' | 'edit'
-    let _editingId   = null;
-
-    function _toast(msg, type = 'info') {
-        if (window.ToastManager) ToastManager[type] ? ToastManager[type](msg) : ToastManager.info(msg);
-    }
+    let _stateTimer  = null;
+    let _officeTimer = null;
 
     /* ── Boot ──────────────────────────────────────────────────────────── */
     async function init() {
         if (!AuthManager.requireAuth()) return;
         V.renderShell();
         _bindToolbar();
-        _bindModals();
         _bindDrawer();
-
-        await _loadContacts();
+        await _load();
     }
 
-    async function _loadContacts(page) {
+    async function _load(page) {
         V.showTableLoading();
         try {
-            await M.fetchContacts(page);
+            await M.fetchDirectory(page);
             _renderList();
         } catch (err) {
             console.error('[Contacts] load failed:', err);
@@ -40,221 +37,89 @@ const ContactsController = (() => {
     }
 
     function _renderList() {
-        const contacts   = M.get('contacts');
+        const entries    = M.get('entries');
         const pagination = M.get('pagination');
-        const sel        = M.get('selectedContact');
-        V.renderTable(contacts, pagination, sel && sel.id);
-        const filters = M.getFilters();
-        V.renderActiveFilters(filters);
+        const sel        = M.get('selected');
+        V.renderTable(entries, pagination, sel ? `${sel.type}:${sel.id}` : null);
+        V.renderActiveFilters(M.getFilters());
         V.setClearVisible(M.activeFilterCount() > 0);
         _bindTableEvents();
     }
 
-    /* ── Toolbar ───────────────────────────────────────────────────────── */
+    /* ── Toolbar (search / source / status / state / office) ───────────── */
     function _bindToolbar() {
         document.getElementById('cr-search-input')?.addEventListener('input', e => {
             clearTimeout(_searchTimer);
             const v = e.target.value;
-            _searchTimer = setTimeout(() => { M.setFilter('search', v.trim()); _loadContacts(1); }, 350);
+            _searchTimer = setTimeout(() => { M.setFilter('search', v.trim()); _load(1); }, 350);
+        });
+        document.getElementById('cr-filter-state')?.addEventListener('input', e => {
+            clearTimeout(_stateTimer);
+            const v = e.target.value;
+            _stateTimer = setTimeout(() => { M.setFilter('state', v.trim()); _load(1); }, 350);
+        });
+        document.getElementById('cr-filter-office')?.addEventListener('input', e => {
+            clearTimeout(_officeTimer);
+            const v = e.target.value;
+            _officeTimer = setTimeout(() => { M.setFilter('tax_office', v.trim()); _load(1); }, 350);
         });
 
-        document.getElementById('cr-filter-status')?.addEventListener('change', e => { M.setFilter('status', e.target.value); _loadContacts(1); });
-        document.getElementById('cr-filter-type')?.addEventListener('change',   e => { M.setFilter('contact_type', e.target.value); _loadContacts(1); });
+        document.getElementById('cr-filter-type')?.addEventListener('change',   e => { M.setFilter('type', e.target.value);   _load(1); });
+        document.getElementById('cr-filter-status')?.addEventListener('change', e => { M.setFilter('status', e.target.value); _load(1); });
+
         document.getElementById('cr-clear-filters')?.addEventListener('click', () => {
             M.clearFilters();
-            const s = document.getElementById('cr-search-input'); if (s) s.value = '';
-            ['cr-filter-status', 'cr-filter-type'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-            _loadContacts(1);
+            ['cr-search-input', 'cr-filter-state', 'cr-filter-office', 'cr-filter-type', 'cr-filter-status']
+                .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            _load(1);
         });
 
         // Active-filter chip removal
         document.getElementById('cr-active-filters')?.addEventListener('click', e => {
             const fk = e.target.closest('[data-clear-filter]')?.dataset.clearFilter;
-            if (fk) {
-                M.setFilter(fk, '');
-                const map = { status: 'cr-filter-status', contact_type: 'cr-filter-type' };
-                const el = document.getElementById(map[fk]); if (el) el.value = '';
-                _loadContacts(1);
-            }
+            if (!fk) return;
+            M.setFilter(fk, '');
+            const map = { type: 'cr-filter-type', status: 'cr-filter-status', state: 'cr-filter-state', tax_office: 'cr-filter-office' };
+            const el = document.getElementById(map[fk]); if (el) el.value = '';
+            _load(1);
         });
-
-        document.getElementById('cr-add-btn')?.addEventListener('click', () => {
-            _modalMode = 'create'; _editingId = null;
-            V.openContactModal('create', {});
-        });
-        document.getElementById('cr-import-btn')?.addEventListener('click', () => V.openImportModal());
     }
 
     /* ── Table (rebound after each render) ─────────────────────────────── */
     function _bindTableEvents() {
         document.querySelectorAll('#cr-table-region .cr-row').forEach(row => {
-            const open = () => _openContact(row.dataset.id);
+            const open = () => _openEntry(row.dataset.type, row.dataset.id);
             row.addEventListener('click', open);
             row.addEventListener('keydown', e => { if (e.key === 'Enter') open(); });
         });
         document.getElementById('cr-page-prev')?.addEventListener('click', () => {
-            const p = M.get('pagination'); if (p.page > 1) _loadContacts(p.page - 1);
+            const p = M.get('pagination'); if (p.page > 1) _load(p.page - 1);
         });
         document.getElementById('cr-page-next')?.addEventListener('click', () => {
-            const p = M.get('pagination'); if (p.page < p.totalPages) _loadContacts(p.page + 1);
+            const p = M.get('pagination'); if (p.page < p.totalPages) _load(p.page + 1);
         });
     }
 
-    /* ── Detail drawer ─────────────────────────────────────────────────── */
-    async function _openContact(id) {
-        V.drawerLoading();
+    /* ── Read-only detail drawer ───────────────────────────────────────── */
+    function _openEntry(type, id) {
+        const entry = M.getEntry(type, id);   // straight from the in-memory page — no per-row GET
+        if (!entry) return;
+        M.set('selected', entry);
+        V.renderDrawer(entry);
         V.openDrawer();
-        try {
-            const c = await M.getContact(id);
-            M.set('selectedContact', c);
-            V.renderDrawer(c);
-            _bindDrawerInner();
-            _renderList(); // highlight active row
-            _loadNotes(id);
-            _loadActivity(id);
-        } catch (err) {
-            console.error('[Contacts] detail failed:', err);
-            _toast('Could not load contact. ' + err.message, 'error');
-            V.closeDrawer();
-        }
+        document.getElementById('cr-drawer-close')?.addEventListener('click', _closeDrawer);
+        _renderList(); // highlight the active row
     }
 
-    async function _loadNotes(id) {
-        try { V.renderNotes(await M.getNotes(id)); }
-        catch (err) { console.error('[Contacts] notes failed:', err); }
-    }
-
-    async function _loadActivity(id) {
-        try { V.renderActivity(await M.getActivity(id)); }
-        catch (err) { console.error('[Contacts] activity failed:', err); }
+    function _closeDrawer() {
+        V.closeDrawer();
+        M.set('selected', null);
+        _renderList();
     }
 
     function _bindDrawer() {
-        document.getElementById('cr-drawer-backdrop')?.addEventListener('click', V.closeDrawer);
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') V.closeDrawer(); });
-    }
-
-    // Bound each time drawer content is (re)rendered.
-    function _bindDrawerInner() {
-        const sel = () => M.get('selectedContact');
-
-        document.getElementById('cr-drawer-close')?.addEventListener('click', V.closeDrawer);
-
-        document.getElementById('cr-drawer-tabs')?.addEventListener('click', e => {
-            const tab = e.target.closest('.cr-tab'); if (tab) V.switchTab(tab.dataset.tab);
-        });
-
-        document.getElementById('cr-drawer-edit')?.addEventListener('click', () => {
-            const c = sel(); if (!c) return;
-            _modalMode = 'edit'; _editingId = c.id;
-            V.openContactModal('edit', c);
-        });
-
-        document.getElementById('cr-drawer-delete')?.addEventListener('click', async () => {
-            const c = sel(); if (!c) return;
-            if (!confirm(`Delete contact "${c.full_name}"? This cannot be undone.`)) return;
-            try {
-                await M.deleteContact(c.id);
-                _toast('Contact deleted.', 'success');
-                V.closeDrawer();
-                M.set('selectedContact', null);
-                await _loadContacts(M.get('pagination').page);
-            } catch (err) {
-                _toast('Delete failed. ' + err.message, 'error');
-            }
-        });
-
-        // Notes
-        document.getElementById('cr-note-add')?.addEventListener('click', async () => {
-            const c = sel(); if (!c) return;
-            const input = document.getElementById('cr-note-input');
-            const body  = (input?.value || '').trim();
-            if (!body) { _toast('Note is empty.', 'warning'); return; }
-            const pinned = document.getElementById('cr-note-pin')?.checked;
-            try {
-                await M.addNote(c.id, body, pinned);
-                input.value = '';
-                const pin = document.getElementById('cr-note-pin'); if (pin) pin.checked = false;
-                _loadNotes(c.id);
-            } catch (err) { _toast('Could not add note. ' + err.message, 'error'); }
-        });
-
-        document.getElementById('cr-notes-list')?.addEventListener('click', async e => {
-            const id = e.target.closest('[data-del-note]')?.dataset.delNote;
-            if (!id) return;
-            try { await M.deleteNote(id); _loadNotes(sel().id); }
-            catch (err) { _toast('Could not delete note. ' + err.message, 'error'); }
-        });
-    }
-
-    /* ── Modals (create/edit + import) ─────────────────────────────────── */
-    function _bindModals() {
-        document.getElementById('cr-modal-close')?.addEventListener('click', V.closeContactModal);
-        document.getElementById('cr-modal-cancel')?.addEventListener('click', V.closeContactModal);
-        document.getElementById('cr-modal-backdrop')?.addEventListener('click', V.closeContactModal);
-        document.getElementById('cr-modal-save')?.addEventListener('click', _saveContact);
-
-        document.getElementById('cr-import-close')?.addEventListener('click', V.closeImportModal);
-        document.getElementById('cr-import-cancel')?.addEventListener('click', V.closeImportModal);
-        document.getElementById('cr-import-backdrop')?.addEventListener('click', V.closeImportModal);
-        document.getElementById('cr-import-run')?.addEventListener('click', _runImport);
-
-        // Live preview for import textarea (delegated since it's injected)
-        document.getElementById('cr-import-body')?.addEventListener('input', e => {
-            if (e.target.id === 'cr-import-text') {
-                V.renderImportPreview(M.parseCSV(e.target.value));
-            }
-        });
-    }
-
-    async function _saveContact() {
-        const data = V.readContactForm();
-        if (!data.full_name) { _toast('Full name is required.', 'warning'); return; }
-        const btn = document.getElementById('cr-modal-save');
-        btn.disabled = true;
-        try {
-            if (_modalMode === 'edit' && _editingId) {
-                const updated = await M.updateContact(_editingId, data);
-                _toast('Contact updated.', 'success');
-                V.closeContactModal();
-                // refresh drawer if open on this contact
-                if (M.get('selectedContact') && M.get('selectedContact').id === _editingId) {
-                    M.set('selectedContact', updated);
-                    V.renderDrawer(updated);
-                    _bindDrawerInner();
-                    _loadNotes(_editingId);
-                    _loadActivity(_editingId);
-                }
-                await _loadContacts(M.get('pagination').page);
-            } else {
-                await M.createContact(data);
-                _toast('Contact created.', 'success');
-                V.closeContactModal();
-                await _loadContacts(1);
-            }
-        } catch (err) {
-            _toast('Save failed. ' + err.message, 'error');
-        } finally {
-            btn.disabled = false;
-        }
-    }
-
-    async function _runImport() {
-        const rows = M.parseCSV(V.getImportText());
-        if (!rows.length) { _toast('Nothing to import.', 'warning'); return; }
-        const btn = document.getElementById('cr-import-run');
-        btn.disabled = true; btn.textContent = 'Importing…';
-        try {
-            const res = await M.importContacts(rows);
-            const n = res && res.imported != null ? res.imported : rows.length;
-            _toast(`Imported ${n} contact(s).`, 'success');
-            V.closeImportModal();
-            await _loadContacts(1);
-        } catch (err) {
-            _toast('Import failed. ' + err.message, 'error');
-        } finally {
-            btn.disabled = false; btn.textContent = 'Import';
-        }
+        document.getElementById('cr-drawer-backdrop')?.addEventListener('click', _closeDrawer);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') _closeDrawer(); });
     }
 
     return { init };

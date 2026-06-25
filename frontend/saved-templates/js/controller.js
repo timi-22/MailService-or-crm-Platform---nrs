@@ -1,5 +1,5 @@
 /* ============================================================
-   saved-templates/js/controller.js  —  MailService
+   saved-templates/js/controller.js  —  E-mailing Client
    Wires TemplatesModel ↔ TemplatesView.
    ============================================================ */
 'use strict';
@@ -30,61 +30,9 @@ const TemplatesController = (() => {
             systemOpt.style.display = '';
         }
 
-        // Populate date format dropdown with today's real date
-        _populateDateFormatDropdown();
-
         _renderList();
         TemplatesView.updateCounts(TemplatesModel);
         _bindPageEvents();
-    }
-
-    // ── Populate date format select with today's actual date as labels ─────
-    function _populateDateFormatDropdown() {
-        const sel = document.getElementById('st-date-format');
-        if (!sel) return;
-
-        // Format today in a given Go layout — piggy-back on applyTokensPlain
-        function fmt(layout) {
-            return TemplatesModel.applyTokensPlain('@today', { '@today': _fmtDateLayout(new Date(), layout) });
-        }
-
-        // Simple date formatter: takes a JS Date and a Go layout string → formatted string
-        function _fmtDateLayout(d, layout) {
-            const moAbbr = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-            const moFull = ['January','February','March','April','May','June','July','August',
-                            'September','October','November','December'];
-            const dd   = String(d.getDate()).padStart(2, '0');
-            const mm   = String(d.getMonth() + 1).padStart(2, '0');
-            const yyyy = String(d.getFullYear());
-            const yy   = yyyy.slice(2);
-            const mon  = d.getMonth();
-            let result = '', i = 0;
-            while (i < layout.length) {
-                if (layout.startsWith('January', i))  { result += moFull[mon]; i += 7; }
-                else if (layout.startsWith('Jan', i)) { result += moAbbr[mon]; i += 3; }
-                else if (layout.startsWith('2006', i)){ result += yyyy;        i += 4; }
-                else if (layout.startsWith('01', i))  { result += mm;          i += 2; }
-                else if (layout.startsWith('02', i))  { result += dd;          i += 2; }
-                else if (layout.startsWith('06', i))  { result += yy;          i += 2; }
-                else { result += layout[i]; i++; }
-            }
-            return result;
-        }
-
-        const today = new Date();
-        const formats = [
-            { value: '02 Jan 2006',      label: `${_fmtDateLayout(today, '02 Jan 2006')} (dd Mon yyyy)` },
-            { value: '02 January 2006',  label: `${_fmtDateLayout(today, '02 January 2006')} (dd Month yyyy)` },
-            { value: '02/01/2006',       label: `${_fmtDateLayout(today, '02/01/2006')} (dd/mm/yyyy)` },
-            { value: '01/02/2006',       label: `${_fmtDateLayout(today, '01/02/2006')} (mm/dd/yyyy)` },
-            { value: '2006-01-02',       label: `${_fmtDateLayout(today, '2006-01-02')} (yyyy-mm-dd)` },
-            { value: 'January 02, 2006', label: `${_fmtDateLayout(today, 'January 02, 2006')} (Month dd, yyyy)` },
-        ];
-
-        const currentVal = sel.value;
-        sel.innerHTML = formats.map(f =>
-            `<option value="${f.value}"${f.value === currentVal ? ' selected' : ''}>${f.label}</option>`
-        ).join('');
     }
 
     // ── Re-render list ────────────────────────────────────────────────
@@ -586,8 +534,6 @@ const TemplatesController = (() => {
         document.getElementById('st-canvas')?.addEventListener('input', () => {
             _schedulePreview();
             _scheduleAutosave();
-            const html = TemplatesView.getBodyHTML();
-            TemplatesView.toggleIntDaysRow(html);
         });
 
         // Source textarea input → same
@@ -605,15 +551,12 @@ const TemplatesController = (() => {
         // Scope change → update modal badge
         document.getElementById('st-tpl-scope')?.addEventListener('change', e => {
             const badge = document.getElementById('st-modal-scope-badge');
-            const labels = { personal: 'Personal', system: 'System (Admin)' };
+            const labels = { custom: 'Custom', system: 'System (Admin)' };
             if (badge) badge.textContent = labels[e.target.value] || e.target.value;
         });
 
         // Refresh preview button
         document.getElementById('st-refresh-preview-btn')?.addEventListener('click', _doPreview);
-
-        // Date format change → re-preview immediately
-        document.getElementById('st-date-format')?.addEventListener('change', _doPreview);
     }
 
     // ── Card-level events (re-bound on every render) ──────────────────
@@ -650,7 +593,7 @@ const TemplatesController = (() => {
         const name      = document.getElementById('st-tpl-name')?.value.trim();
         const subject   = document.getElementById('st-tpl-subject')?.value.trim();
         const body      = TemplatesView.getBodyHTML().trim();
-        const scope     = document.getElementById('st-tpl-scope')?.value || 'personal';
+        const scope     = document.getElementById('st-tpl-scope')?.value || 'custom';
         const tagsRaw   = document.getElementById('st-tpl-tags')?.value || '';
         const tags      = tagsRaw.split(',').map(t => t.trim()).filter(Boolean);
 
@@ -732,9 +675,8 @@ const TemplatesController = (() => {
     }
 
     async function _doPreview() {
-        const html = TemplatesView.getBodyHTML();
-        const dateFormat = document.getElementById('st-date-format')?.value || '02 Jan 2006';
-        const sample     = await TemplatesModel.fetchPreviewSampleData(dateFormat);
+        const html   = TemplatesView.getBodyHTML();
+        const sample = await TemplatesModel.fetchPreviewSampleData();
 
         // Apply tokens to body
         if (!html.trim()) {
@@ -822,7 +764,6 @@ const TemplatesController = (() => {
 
         _schedulePreview();
         _scheduleAutosave();
-        TemplatesView.toggleIntDaysRow(TemplatesView.getBodyHTML());
     }
 
     // ── Close editor ───────────────────────────────────────────────────

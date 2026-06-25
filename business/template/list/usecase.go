@@ -17,9 +17,9 @@ type UseCase struct {
 	Repo contracts.TemplateRepo
 }
 
-// Execute returns the templates visible for the (user, scope) pair.
+// Execute returns the templates visible for the given scope.
 func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
-	ts, err := uc.Repo.ListByScope(ctx, in.UserID, in.Scope)
+	ts, err := uc.Repo.ListByScope(ctx, in.Scope)
 	if err != nil {
 		return Output{}, err
 	}

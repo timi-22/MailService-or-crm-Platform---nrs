@@ -1,5 +1,5 @@
 /* ============================================================
-   settings/js/controller.js  —  MailService channel & provider settings
+   settings/js/controller.js  —  E-mailing Client channel & provider settings
    Wires SettingsModel ↔ SettingsView.
    ============================================================ */
 'use strict';

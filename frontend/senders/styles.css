@@ -1,5 +1,5 @@
 /* ============================================================
-   senders/styles.css — MailService Senders Directory
+   senders/styles.css — E-mailing Client Senders Directory
    Reuses the global design tokens (globals/global.css) so the page
    tracks light/dark themes automatically.
    ============================================================ */
@@ -8,7 +8,7 @@
 .sd-page-header {
     padding: var(--sp-8) 0 var(--sp-6);
     border-bottom: 1px solid var(--border-color);
-    background: var(--bg-primary);
+    /* transparent so the global ambient mesh shows through the top band */
 }
 .sd-eyebrow {
     font-family: var(--font-mono);
@@ -83,10 +83,15 @@
     position: sticky;
     top: var(--nav-height);
     z-index: 5;
-    background: var(--bg-secondary);
+    /* glassy so the ambient mesh shows through this sticky band */
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border-color);
     padding: var(--sp-3) 0;
+    transition: background 0.3s;
 }
+[data-theme="dark"] .sd-filters { background: rgba(15, 16, 18, 0.82); }
 .sd-filters__inner {
     display: flex;
     align-items: center;

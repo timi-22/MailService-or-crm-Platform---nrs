@@ -46,7 +46,7 @@ func Handler(uc create.UseCase) fiber.Handler {
 		case errors.Is(err, create.ErrMissingFields):
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "message": "name, subject and body are required"})
 		case errors.Is(err, create.ErrInvalidScope):
-			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "message": "scope must be personal or system"})
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "message": "scope must be custom or system"})
 		case errors.Is(err, create.ErrSystemForbidden):
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"success": false, "message": "Only super admins can create system templates"})
 		case errors.Is(err, create.ErrLimitReached):

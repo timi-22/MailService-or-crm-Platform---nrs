@@ -73,6 +73,10 @@ type DatabaseConfig struct {
 	DBName   string
 	SSLMode  string
 	TimeZone string
+	// LogLevel tunes GORM's SQL log volume (PG_LOG_LEVEL: silent|error|warn|info).
+	// Empty falls back to a mode default (development → warn, otherwise silent).
+	// "info" logs every statement; "error" drops even the slow-query warnings.
+	LogLevel string
 	// Connection-pool tuning — the "performant db" recipe applied in
 	// postgres/connection.go (mirrors the org-standard go-storage-config defaults:
 	// 30 open / 15 idle, 40m max lifetime, 20m max idle time).
@@ -226,12 +230,13 @@ type AttachmentConfig struct {
 	MaxCount int
 }
 
-// TemplateConfig governs template-creation policy. The 3 seeded system templates
-// are always present and undeletable; this only bounds user-created ones.
+// TemplateConfig governs template-creation policy. The seeded system templates
+// are always present and undeletable; this only bounds the shared custom pool.
 type TemplateConfig struct {
-	// MaxUserTemplates is the global cap on user-created (personal) templates —
-	// the "additional 300 more" the create use-case enforces so users can't flood
-	// the table. System templates are exempt. 0 disables the cap.
+	// MaxUserTemplates is the global cap on shared custom templates (default 300)
+	// the create use-case enforces so the shared pool can't be flooded; at the cap
+	// a creator must delete one before adding another. System templates are exempt.
+	// 0 disables the cap.
 	MaxUserTemplates int
 }
 
@@ -370,6 +375,7 @@ func load() *Configuration {
 			DBName:          g("PG_DB_NAME", "nrs_email_service"),
 			SSLMode:         g("PG_SSLMODE", "disable"),
 			TimeZone:        g("TIMEZONE", "Africa/Lagos"),
+			LogLevel:        g("PG_LOG_LEVEL", ""),
 			MaxOpenConns:    gi("PG_MAX_OPEN_CONNS", 30),
 			MaxIdleConns:    gi("PG_MAX_IDLE_CONNS", 15),
 			ConnMaxLifetime: gd("PG_CONN_MAX_LIFETIME", "40m"),

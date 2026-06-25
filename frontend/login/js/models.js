@@ -1,4 +1,4 @@
-/* login/js/models.js — MailService */
+/* login/js/models.js — E-mailing Client */
 'use strict';
 
 const LoginModel = (() => {

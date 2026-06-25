@@ -1,5 +1,5 @@
 /* ============================================================
-   past-emails/js/controller.js — MailService
+   past-emails/js/controller.js — E-mailing Client
    Wires PastEmailsModel ↔ PastEmailsView.
    ============================================================ */
 'use strict';

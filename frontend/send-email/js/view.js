@@ -1,5 +1,5 @@
 /* ============================================================
-   send-email/js/view.js  —  MailService
+   send-email/js/view.js  —  E-mailing Client
    Pure rendering. No business logic.
    ============================================================ */
 'use strict';

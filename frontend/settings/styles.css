@@ -1,5 +1,5 @@
 /* ============================================================
-   settings/styles.css  —  MailService channel & provider settings
+   settings/styles.css  —  E-mailing Client channel & provider settings
    Uses global.css design-system variables. Prefix: st-
    ============================================================ */
 
@@ -7,6 +7,16 @@
 
 /* ── page head ─────────────────────────────────────────────────────── */
 .st-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-6); }
+.st-eyebrow {
+    display: block;
+    margin-bottom: var(--sp-2);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--ms-red);
+}
 .st-page-title { font-size: 1.65rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; }
 .st-page-sub { font-size: 0.9rem; color: var(--text-secondary); margin-top: 2px; max-width: 60ch; }
 

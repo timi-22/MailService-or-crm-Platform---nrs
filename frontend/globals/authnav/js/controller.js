@@ -1,5 +1,5 @@
 /* ============================================================
-   authnav/js/controller.js  —  MailService authnav controller
+   authnav/js/controller.js  —  E-mailing Client authnav controller
    Wires AuthNavModel ↔ AuthNavView.
    Self-initialises on DOMContentLoaded.
    ============================================================ */

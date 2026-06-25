@@ -93,12 +93,6 @@ func createIndexes(db *gorm.DB) error {
 		`CREATE INDEX IF NOT EXISTS idx_email_logs_from_sent
 		    ON email_logs (from_address, sent_at DESC)`,
 
-		// recently_contacted list view: a user's contacts, newest-contact first.
-		// (The (user_id, recipient_email) uniqueness is enforced by the composite
-		// unique index AutoMigrate builds from the model's struct tags.)
-		`CREATE INDEX IF NOT EXISTS idx_recently_contacted_user_last
-		    ON recently_contacted (user_id, last_contacted_at DESC)`,
-
 		`CREATE INDEX IF NOT EXISTS idx_campaigns_user_status
 		    ON campaigns (user_id, status)`,
 
@@ -192,6 +186,11 @@ func createIndexes(db *gorm.DB) error {
 		    ON email_logs (office_id, sent_at DESC)`,
 		`CREATE INDEX IF NOT EXISTS idx_message_logs_office_sent
 		    ON message_logs (office_id, sent_at DESC)`,
+		// recently_contacted is globally keyed: the (recipient_email, recipient_tax_id)
+		// uniqueness is enforced by the composite unique index AutoMigrate builds from
+		// the struct tags (TIN is in the key so one email shared across taxpayers stays
+		// distinct rows). office_id leads this read index because the list view is
+		// office-scoped, not per-user (there is deliberately no user_id list index).
 		`CREATE INDEX IF NOT EXISTS idx_recently_contacted_office_last
 		    ON recently_contacted (office_id, last_contacted_at DESC)`,
 		`CREATE INDEX IF NOT EXISTS idx_campaigns_office_status

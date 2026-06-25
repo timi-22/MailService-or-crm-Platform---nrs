@@ -35,20 +35,20 @@ type TemplateRepo interface {
 
 	// ListByScope returns templates filtered by scope:
 	//   - "system"   → only system templates
-	//   - "personal" → only this user's personal templates
-	//   - "all" (default) → system templates + the user's personal templates
+	//   - "custom"   → all custom templates (shared org-wide, not per-user)
+	//   - "all" (default) → system + custom (every template)
 	// Ordered usage_count DESC, created_at DESC.
-	ListByScope(ctx context.Context, userID, scope string) ([]models.EmailTemplate, error)
+	ListByScope(ctx context.Context, scope string) ([]models.EmailTemplate, error)
 
 	// ListByScopeChannel returns templates filtered by scope (same semantics as
 	// ListByScope) AND restricted to a single channel ("email" | "sms" | "rcs").
 	// Same ordering (usage_count DESC, created_at DESC). Backs the channel-aware
 	// GET /api/v1/templates/by-channel; the legacy ListByScope stays email-only.
-	ListByScopeChannel(ctx context.Context, userID, scope, channel string) ([]models.EmailTemplate, error)
+	ListByScopeChannel(ctx context.Context, scope, channel string) ([]models.EmailTemplate, error)
 
 	// CountByScope returns how many templates carry the given scope (e.g.
-	// "personal"). The create use-case calls it to enforce the global cap on
-	// user-created templates before inserting another.
+	// "custom"). The create use-case calls it to enforce the global cap on the
+	// shared custom pool before inserting another.
 	CountByScope(ctx context.Context, scope string) (int64, error)
 
 	// Create inserts a new template and writes the DB-assigned id + timestamps

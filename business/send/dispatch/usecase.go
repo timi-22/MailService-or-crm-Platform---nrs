@@ -130,8 +130,8 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 
 	// One queued EmailLog row + one published job per recipient. The subject and body
 	// are personalised from this taxpayer's fields via the shared mergevars registry,
-	// so the @name / @taxid / @office … tokens resolve identically to what the preview
-	// advertised. The personalised body is stored on the log (the exact message sent)
+	// so the named @name … @controller tokens resolve identically to what the
+	// preview advertised. The personalised body is stored on the log (the exact message sent)
 	// and the template stays on the campaign.
 	for _, tp := range recipients {
 		toEmail := strings.TrimSpace(tp.Email)
@@ -162,11 +162,7 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 		// the contact card links back to the taxpayer. Best-effort — a failure here
 		// must never abort the send.
 		if uc.Contacts != nil {
-			var taxID *string
-			if t := strings.TrimSpace(tp.TaxpayerID); t != "" {
-				taxID = &t
-			}
-			_ = uc.Contacts.Touch(ctx, in.UserID, in.OfficeID, toEmail, taxID)
+			_ = uc.Contacts.Touch(ctx, in.UserID, in.OfficeID, toEmail, strings.TrimSpace(tp.TaxpayerID))
 		}
 
 		// Inject tracking AFTER the log row exists so we have its real id.

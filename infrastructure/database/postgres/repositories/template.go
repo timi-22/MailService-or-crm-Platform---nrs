@@ -49,17 +49,18 @@ func (r *TemplateRepo) FindByID(ctx context.Context, id string) (domain.EmailTem
 // result to email/legacy rows so the seeded sms/rcs templates (which share this
 // table) are excluded and GET /api/v1/templates stays byte-identical. Legacy rows
 // predate the channel column and read back as "", so "" is included alongside
-// "email".
-func (r *TemplateRepo) ListByScope(ctx context.Context, userID, scope string) ([]domain.EmailTemplate, error) {
+// "email". Custom templates are shared org-wide — there is no per-user filter, so
+// everyone sees (and can delete) every custom template.
+func (r *TemplateRepo) ListByScope(ctx context.Context, scope string) ([]domain.EmailTemplate, error) {
 	var ps []pmodels.EmailTemplate
 	q := r.db.WithContext(ctx).Model(&pmodels.EmailTemplate{})
 	switch scope {
 	case "system":
 		q = q.Where("scope = 'system'").Where("channel IN ?", []string{"email", ""})
-	case "personal":
-		q = q.Where("scope = 'personal' AND user_id = ?", userID).Where("channel IN ?", []string{"email", ""})
+	case "custom":
+		q = q.Where("scope = 'custom'").Where("channel IN ?", []string{"email", ""})
 	default: // "all"
-		q = q.Where("scope = 'system' OR (scope = 'personal' AND user_id = ?)", userID).Where("channel IN ?", []string{"email", ""})
+		q = q.Where("scope = 'system' OR scope = 'custom'").Where("channel IN ?", []string{"email", ""})
 	}
 	if err := q.Order("usage_count DESC, created_at DESC").Find(&ps).Error; err != nil {
 		return nil, err
@@ -69,17 +70,18 @@ func (r *TemplateRepo) ListByScope(ctx context.Context, userID, scope string) ([
 
 // ListByScopeChannel mirrors ListByScope but filters to a single explicit channel
 // (email | sms | rcs) instead of the email/legacy restriction. It backs the
-// channel-aware GET /api/v1/templates/by-channel. Same ordering as ListByScope.
-func (r *TemplateRepo) ListByScopeChannel(ctx context.Context, userID, scope, channel string) ([]domain.EmailTemplate, error) {
+// channel-aware GET /api/v1/templates/by-channel. Same ordering as ListByScope,
+// and the same org-wide sharing: custom templates are visible to everyone.
+func (r *TemplateRepo) ListByScopeChannel(ctx context.Context, scope, channel string) ([]domain.EmailTemplate, error) {
 	var ps []pmodels.EmailTemplate
 	q := r.db.WithContext(ctx).Model(&pmodels.EmailTemplate{})
 	switch scope {
 	case "system":
 		q = q.Where("scope = 'system'")
-	case "personal":
-		q = q.Where("scope = 'personal' AND user_id = ?", userID)
+	case "custom":
+		q = q.Where("scope = 'custom'")
 	default: // "all"
-		q = q.Where("scope = 'system' OR (scope = 'personal' AND user_id = ?)", userID)
+		q = q.Where("scope = 'system' OR scope = 'custom'")
 	}
 	q = q.Where("channel = ?", channel)
 	if err := q.Order("usage_count DESC, created_at DESC").Find(&ps).Error; err != nil {
@@ -89,7 +91,7 @@ func (r *TemplateRepo) ListByScopeChannel(ctx context.Context, userID, scope, ch
 }
 
 // CountByScope returns how many templates carry the given scope. The create
-// use-case uses it (scope "personal") to enforce the global user-template cap.
+// use-case uses it (scope "custom") to enforce the global user-template cap.
 func (r *TemplateRepo) CountByScope(ctx context.Context, scope string) (int64, error) {
 	var count int64
 	err := r.db.WithContext(ctx).

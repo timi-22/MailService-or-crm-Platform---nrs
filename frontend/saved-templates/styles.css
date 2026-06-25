@@ -1,5 +1,5 @@
 /* ============================================================
-   saved-templates/styles.css — MailService
+   saved-templates/styles.css — E-mailing Client
    Editorial government design — aligned with Dashboard
    DM Sans + DM Mono · radial mesh · metric-card patterns
    ============================================================ */
@@ -13,28 +13,10 @@ body { font-family: 'DM Sans', sans-serif; }
     display: flex;
     flex-direction: column;
     min-height: calc(100vh - var(--nav-height));
-    background: var(--bg-primary);
     position: relative;
 }
 
-.st-page::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background:
-        radial-gradient(ellipse 70% 50% at 15% 0%,  rgba(185,28,28,0.055) 0%, transparent 65%),
-        radial-gradient(ellipse 50% 40% at 85% 100%, rgba(185,28,28,0.035) 0%, transparent 60%),
-        radial-gradient(ellipse 40% 60% at 50% 50%,  rgba(120,10,10,0.018) 0%, transparent 80%);
-    transition: background 0.4s;
-}
-[data-theme="dark"] .st-page::before {
-    background:
-        radial-gradient(ellipse 70% 50% at 15% 0%,  rgba(220,38,38,0.09) 0%, transparent 65%),
-        radial-gradient(ellipse 50% 40% at 85% 100%, rgba(185,28,28,0.06) 0%, transparent 60%),
-        radial-gradient(ellipse 40% 60% at 50% 50%,  rgba(120,10,10,0.04) 0%, transparent 80%);
-}
+/* Ambient background mesh now lives globally (globals/global.css → body::before). */
 
 .st-page-header, .st-search-bar, .st-content { position: relative; z-index: 1; }
 
@@ -340,9 +322,9 @@ body { font-family: 'DM Sans', sans-serif; }
 .st-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.07); border-color: var(--border-strong); transform: translateY(-2px); }
 .st-card:hover::before { height: 2px; background: var(--ms-red); }
 .st-card--system::before   { background: rgba(185,28,28,0.4); height: 2px; }
-.st-card--personal::before { background: var(--border-color); height: 1px; }
+.st-card--custom::before { background: var(--border-color); height: 1px; }
 .st-card--system:hover::before   { background: var(--ms-red); height: 2px; }
-.st-card--personal:hover::before { background: var(--ms-red); height: 2px; }
+.st-card--custom:hover::before { background: var(--ms-red); height: 2px; }
 .st-card__scope-strip { display: none !important; }
 
 .st-card__body { flex: 1; display: flex; flex-direction: column; }
@@ -377,9 +359,9 @@ body { font-family: 'DM Sans', sans-serif; }
     opacity: 0.7;
 }
 .st-card--system   .st-card__scope-badge { color: #b91c1c; opacity: 1; }
-.st-card--personal .st-card__scope-badge { color: var(--text-muted); }
+.st-card--custom .st-card__scope-badge { color: var(--text-muted); }
 [data-theme="dark"] .st-card--system   .st-card__scope-badge { color: #f87171; }
-[data-theme="dark"] .st-card--personal .st-card__scope-badge { color: var(--text-muted); }
+[data-theme="dark"] .st-card--custom .st-card__scope-badge { color: var(--text-muted); }
 
 .st-card__subject {
     font-size: 0.78rem;

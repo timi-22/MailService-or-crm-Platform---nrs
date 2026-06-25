@@ -1,5 +1,5 @@
 /* ============================================================
-   saved-templates/js/view.js  —  MailService
+   saved-templates/js/view.js  —  E-mailing Client
    Pure DOM rendering — zero business logic.
    ============================================================ */
 'use strict';
@@ -23,7 +23,7 @@ const TemplatesView = (() => {
     };
 
     // ── Scope meta ────────────────────────────────────────────────────
-    const SCOPE_LABEL = { system: 'System', personal: 'Personal' };
+    const SCOPE_LABEL = { system: 'System', custom: 'Custom' };
 
     // ── Default email body — full document, NRS-branded ──────────────
     const DEFAULT_BODY = `<!doctype html>
@@ -47,20 +47,15 @@ const TemplatesView = (() => {
 <!-- LETTERHEAD -->
 <tr>
 <td style="padding:20px 32px 16px;background:#ffffff;border-bottom:1px solid #e5e7eb;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="font-family:Arial,Helvetica,sans-serif;">
-<p style="margin:0;font-size:15px;font-weight:700;color:#b91c1c;letter-spacing:0.04em;text-transform:uppercase;">Nigeria Revenue Service</p>
-<p style="margin:3px 0 0;font-size:11px;color:#6b7280;">Office of the Executive Chairman</p>
-</td>
-<td style="text-align:right;vertical-align:middle;white-space:nowrap;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#9ca3af;">Date: @today</td>
-</tr></table>
+<p style="margin:0;font-size:15px;font-weight:700;color:#b91c1c;letter-spacing:0.04em;text-transform:uppercase;font-family:Arial,Helvetica,sans-serif;">Nigeria Revenue Service</p>
+<p style="margin:3px 0 0;font-size:11px;color:#6b7280;font-family:Arial,Helvetica,sans-serif;">Office of the Executive Chairman</p>
 </td>
 </tr>
 
 <!-- BODY -->
 <tr>
 <td style="padding:32px 32px 8px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#374151;line-height:1.7;">
-<p style="margin:0 0 20px;">Dear @1stparam,</p>
+<p style="margin:0 0 20px;">Dear @name,</p>
 <p style="margin:0 0 20px;">Your message here.</p>
 </td>
 </tr>
@@ -103,7 +98,7 @@ This is an official communication from the Nigeria Revenue Service. Do not reply
     <div class="ms-container">
       <div class="st-page-header__inner">
         <div class="st-page-header__left">
-          <span class="st-eyebrow">MailService</span>
+          <span class="st-eyebrow">E-mailing Client</span>
           <h1>Saved Templates</h1>
           <p>Manage and compose reusable HTML email templates</p>
         </div>
@@ -111,7 +106,7 @@ This is an official communication from the Nigeria Revenue Service. Do not reply
           <div class="st-scope-tabs" role="tablist" id="st-scope-tabs">
             <button class="st-scope-tab active" role="tab" data-scope="all">All <span class="st-scope-tab__count" id="st-count-all">—</span></button>
             <button class="st-scope-tab" role="tab" data-scope="system">System <span class="st-scope-tab__count" id="st-count-system">—</span></button>
-            <button class="st-scope-tab" role="tab" data-scope="personal">Personal <span class="st-scope-tab__count" id="st-count-personal">—</span></button>
+            <button class="st-scope-tab" role="tab" data-scope="custom">Custom <span class="st-scope-tab__count" id="st-count-custom">—</span></button>
           </div>
           <button class="st-btn st-btn--primary" id="st-new-btn">${ICONS.plus} New Template</button>
         </div>
@@ -191,7 +186,7 @@ This is an official communication from the Nigeria Revenue Service. Do not reply
 
     function _renderCard(t, index) {
         const id    = t.ID || t.id;
-        const scope = t.scope || 'personal';
+        const scope = t.scope || 'custom';
         const isSystem = scope === 'system';
 
         const updatedAt = t.updated_at
@@ -262,7 +257,7 @@ This is an official communication from the Nigeria Revenue Service. Do not reply
 
     // ── Scope tab counts ───────────────────────────────────────────────
     function updateCounts(model) {
-        ['all', 'system', 'personal'].forEach(scope => {
+        ['all', 'system', 'custom'].forEach(scope => {
             const el = document.getElementById(`st-count-${scope}`);
             if (el) el.textContent = model.getCountByScope(scope);
         });
@@ -278,12 +273,12 @@ This is an official communication from the Nigeria Revenue Service. Do not reply
     // ── Editor modal ───────────────────────────────────────────────────
     function openEditor(template, mergeFields) {
         const isNew   = !template;
-        const scope   = template?.scope || 'personal';
+        const scope   = template?.scope || 'custom';
         const isSystem = scope === 'system';
 
         document.getElementById('st-modal-title').textContent = isNew ? 'New Template' : `Edit: ${template.name}`;
         const badge = document.getElementById('st-modal-scope-badge');
-        badge.textContent = isNew ? 'Personal' : SCOPE_LABEL[scope] || scope;
+        badge.textContent = isNew ? 'Custom' : SCOPE_LABEL[scope] || scope;
         badge.style.cssText = isNew
             ? 'background:var(--bg-secondary);border:1px solid var(--border-color);color:var(--text-muted);'
             : (scope === 'system'
@@ -293,7 +288,7 @@ This is an official communication from the Nigeria Revenue Service. Do not reply
         _setVal('st-tpl-name',    template?.name    || '');
         _setVal('st-tpl-subject', template?.subject || '');
         _setVal('st-tpl-tags',    (template?.tags || []).join(', '));
-        _setSelVal('st-tpl-scope', isNew ? 'personal' : (scope === 'system' ? 'personal' : scope));
+        _setSelVal('st-tpl-scope', isNew ? 'custom' : (scope === 'system' ? 'custom' : scope));
 
         const canvas = document.getElementById('st-canvas');
         const source = document.getElementById('st-source');
@@ -356,97 +351,34 @@ This is an official communication from the Nigeria Revenue Service. Do not reply
     }
 
     // ── Merge fields UI ────────────────────────────────────────────────
+    // The backend (mergevars.Fields) returns one flat set of named taxpayer tokens
+    // (@name, @taxid, … @controller), all category "taxpayer", so both the toolbar
+    // dropdown and the reference panel render a single group — no date/month/year
+    // sections.
     function _renderMergeFieldsDropdown(fields) {
         const el = document.getElementById('st-fields-dropdown');
         if (!el) return;
-        const params  = fields.filter(f => f.category === 'params');
-        const dates   = fields.filter(f => f.category === 'date');
-        const months  = fields.filter(f => f.category === 'month');
-        const years   = fields.filter(f => f.category === 'year');
         el.innerHTML = `
-            <div class="st-fields-category">Parameters — click to insert</div>
+            <div class="st-fields-category">Merge fields — click to insert</div>
             <div class="st-fields-param-grid">
-                ${params.map(f => `
-                <button class="st-field-btn" data-field-key="${f.key}">
+                ${fields.map(f => `
+                <button class="st-field-btn" data-field-key="${f.key}" title="${f.label}: ${f.example}">
                     <span class="st-field-btn__key">${f.key}</span>
                 </button>`).join('')}
-            </div>
-            ${dates.length ? `
-            <div class="st-fields-category" style="margin-top:var(--sp-3);">Date Tokens — click to insert</div>
-            <div class="st-fields-param-grid st-fields-date-grid">
-                ${dates.map(f => `
-                <button class="st-field-btn st-field-btn--date" data-field-key="${f.key}" title="${f.label}: ${f.example}">
-                    <span class="st-field-btn__key">${f.key}</span>
-                </button>`).join('')}
-            </div>` : ''}
-            ${months.length ? `
-            <div class="st-fields-category" style="margin-top:var(--sp-3);">Month Tokens — click to insert</div>
-            <div class="st-fields-param-grid st-fields-date-grid">
-                ${months.map(f => `
-                <button class="st-field-btn st-field-btn--month" data-field-key="${f.key}" title="${f.label}: ${f.example}">
-                    <span class="st-field-btn__key">${f.key}</span>
-                </button>`).join('')}
-            </div>` : ''}
-            ${years.length ? `
-            <div class="st-fields-category" style="margin-top:var(--sp-3);">Year Tokens — click to insert</div>
-            <div class="st-fields-param-grid st-fields-date-grid">
-                ${years.map(f => `
-                <button class="st-field-btn st-field-btn--year" data-field-key="${f.key}" title="${f.label}: ${f.example}">
-                    <span class="st-field-btn__key">${f.key}</span>
-                </button>`).join('')}
-            </div>` : ''}`;
+            </div>`;
     }
 
     function _renderMergeFieldsReference(fields) {
         const el = document.getElementById('st-fields-ref-list');
         if (!el) return;
-        const params  = fields.filter(f => f.category === 'params');
-        const dates   = fields.filter(f => f.category === 'date');
-        const months  = fields.filter(f => f.category === 'month');
-        const years   = fields.filter(f => f.category === 'year');
         el.innerHTML = `
             <div class="st-fields-ref-grid">
-                ${params.map(f => `
-                <div class="st-fields-ref-item" data-field-key="${f.key}" title="Insert ${f.key}">
+                ${fields.map(f => `
+                <div class="st-fields-ref-item" data-field-key="${f.key}" title="Insert ${f.key} — e.g. ${f.example}">
                     <span class="st-fields-ref-key">${f.key}</span>
                     <span class="st-fields-ref-label">${f.label}</span>
                 </div>`).join('')}
-            </div>
-            ${dates.length ? `
-            <div class="st-fields-ref-title" style="margin-top:var(--sp-3);">Date Tokens</div>
-            <div class="st-fields-ref-grid">
-                ${dates.map(f => `
-                <div class="st-fields-ref-item" data-field-key="${f.key}" title="${f.label} — e.g. ${f.example}">
-                    <span class="st-fields-ref-key" style="color:#2563eb;">${f.key}</span>
-                    <span class="st-fields-ref-label">${f.label}</span>
-                </div>`).join('')}
-            </div>` : ''}
-            ${months.length ? `
-            <div class="st-fields-ref-title" style="margin-top:var(--sp-3);">Month Tokens</div>
-            <div class="st-fields-ref-grid">
-                ${months.map(f => `
-                <div class="st-fields-ref-item" data-field-key="${f.key}" title="${f.label} — e.g. ${f.example}">
-                    <span class="st-fields-ref-key" style="color:#059669;">${f.key}</span>
-                    <span class="st-fields-ref-label">${f.label}</span>
-                </div>`).join('')}
-            </div>` : ''}
-            ${years.length ? `
-            <div class="st-fields-ref-title" style="margin-top:var(--sp-3);">Year Tokens</div>
-            <div class="st-fields-ref-grid">
-                ${years.map(f => `
-                <div class="st-fields-ref-item" data-field-key="${f.key}" title="${f.label} — e.g. ${f.example}">
-                    <span class="st-fields-ref-key" style="color:#7c3aed;">${f.key}</span>
-                    <span class="st-fields-ref-label">${f.label}</span>
-                </div>`).join('')}
-            </div>` : ''}`;
-    }
-
-    // ── @todays_date_plus_intdays detector ────────────────────────────
-    function toggleIntDaysRow(html) {
-        const show = html.includes('@todays_date_plus_intdays');
-        document.getElementById('st-intdays-row') && (document.getElementById('st-intdays-row').style.display = show ? '' : 'none');
-        const previewLabel = document.getElementById('st-preview-intdays-label');
-        if (previewLabel) previewLabel.style.display = show ? '' : 'none';
+            </div>`;
     }
 
     // ── Source / visual toggle ─────────────────────────────────────────
@@ -548,7 +480,6 @@ This is an official communication from the Nigeria Revenue Service. Do not reply
         updatePreview,
         updatePreviewSubjectFromInput,
         updatePreviewSubject,
-        toggleIntDaysRow,
         toggleSourceMode,
         getBodyHTML,
         getEditorMode,

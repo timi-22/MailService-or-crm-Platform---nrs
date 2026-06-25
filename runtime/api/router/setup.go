@@ -86,6 +86,8 @@ import (
 	consultantscreatehttp "email-service-app/business/crm/consultants/create/http"
 	consultantslist "email-service-app/business/crm/consultants/list"
 	consultantslisthttp "email-service-app/business/crm/consultants/list/http"
+	directorylist "email-service-app/business/crm/directory/list"
+	directorylisthttp "email-service-app/business/crm/directory/list/http"
 	contactscreate "email-service-app/business/crm/contacts/create"
 	contactscreatehttp "email-service-app/business/crm/contacts/create/http"
 	contactsget "email-service-app/business/crm/contacts/get"
@@ -209,6 +211,7 @@ func Setup(app *fiber.App, d Deps) {
 	// message-log repo is the SMS/RCS sibling of the email-log repo.
 	contactRepo := repositories.NewContactRepo(d.DB.DB)
 	consultantRepo := repositories.NewConsultantRepo(d.DB.DB)
+	directoryRepo := repositories.NewDirectoryRepo(d.DB.DB)
 	noteRepo := repositories.NewNoteRepo(d.DB.DB)
 	activityRepo := repositories.NewActivityRepo(d.DB.DB)
 	ticketRepo := repositories.NewTicketRepo(d.DB.DB)
@@ -479,19 +482,25 @@ func Setup(app *fiber.App, d Deps) {
 	// group. The dispatch use-case is the producer half of the send pipeline; the
 	// worker runtime is the consumer. (Legacy per-route dispatch rate limiting is
 	// deferred with the rest of the rate-limit middleware.)
-	se := api.Group("/send-email", authMw)
-	se.Get("/senders", listsendershttp.Handler(listsenders.UseCase{Senders: smtpCredRepo}))
+	// authMw is applied PER-ROUTE here, NOT at the group level. The SSE progress
+	// stream (/api/v1/send-email/stream/:job_id) is registered on the bare app with
+	// its own ?token= sseTokenAuth, but it lives under this same /send-email prefix —
+	// and Fiber group/Use middleware matches by prefix, so a group-level authMw would
+	// ALSO guard the stream and 401 EventSource (which cannot send an Authorization
+	// header). Keeping authMw per-route lets the stream bypass the bearer check.
+	se := api.Group("/send-email")
+	se.Get("/senders", authMw, listsendershttp.Handler(listsenders.UseCase{Senders: smtpCredRepo}))
 	// Taxpayer audience-builder: filter options for the dropdowns, then resolve a
 	// (office multi-select / state / TIN / free-text) filter into recipients. Reads
 	// the local taxpayer cache — no cross-DB hit on the request path.
-	se.Get("/taxpayer-filters", taxpayerfiltershttp.Handler(taxpayerfilters.UseCase{Taxpayers: taxpayerRepo}))
-	se.Get("/taxpayers", resolvetaxpayershttp.Handler(resolvetaxpayers.UseCase{Taxpayers: taxpayerRepo}))
-	se.Post("/taxpayers/by-taxids", resolvebytaxidshttp.Handler(resolvebytaxids.UseCase{Taxpayers: taxpayerRepo}))
-	se.Post("/upload-attachments", uploadattachmentshttp.Handler(
+	se.Get("/taxpayer-filters", authMw, taxpayerfiltershttp.Handler(taxpayerfilters.UseCase{Taxpayers: taxpayerRepo}))
+	se.Get("/taxpayers", authMw, resolvetaxpayershttp.Handler(resolvetaxpayers.UseCase{Taxpayers: taxpayerRepo}))
+	se.Post("/taxpayers/by-taxids", authMw, resolvebytaxidshttp.Handler(resolvebytaxids.UseCase{Taxpayers: taxpayerRepo}))
+	se.Post("/upload-attachments", authMw, uploadattachmentshttp.Handler(
 		uploadattachments.UseCase{Store: d.Store, Attachments: attachmentRepo},
 		d.Cfg.Attachment.MaxSizeBytes, d.Cfg.Attachment.MaxCount,
 	))
-	se.Post("/dispatch", auditAction(auditWriter, "send.dispatch"), dispatchhttp.Handler(dispatch.UseCase{
+	se.Post("/dispatch", authMw, auditAction(auditWriter, "send.dispatch"), dispatchhttp.Handler(dispatch.UseCase{
 		Senders:     smtpCredRepo,
 		Campaigns:   campaignRepo,
 		Attachments: attachmentRepo,
@@ -514,6 +523,8 @@ func Setup(app *fiber.App, d Deps) {
 	// Consultants: the locally-managed directory companion to the synced taxpayer roll.
 	crm.Get("/consultants", consultantslisthttp.Handler(consultantslist.UseCase{Repo: consultantRepo}))
 	crm.Post("/consultants", auditAction(auditWriter, "consultant.create"), consultantscreatehttp.Handler(consultantscreate.UseCase{Repo: consultantRepo}))
+	// Directory: the unified read-only contacts view (taxpayer roll ∪ consultants).
+	crm.Get("/directory", directorylisthttp.Handler(directorylist.UseCase{Repo: directoryRepo}))
 	crm.Get("/contacts/:id/notes", noteslisthttp.Handler(noteslist.UseCase{Repo: noteRepo}))
 	crm.Post("/contacts/:id/notes", auditAction(auditWriter, "note.create"), notescreatehttp.Handler(notescreate.UseCase{Repo: noteRepo, Activity: activityRepo}))
 	crm.Get("/contacts/:id/activity", activitylisthttp.Handler(activitylist.UseCase{Reader: activityRepo}))

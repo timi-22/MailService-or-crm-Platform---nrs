@@ -11,6 +11,7 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"gorm.io/gorm/logger"
 )
 
 // TaxpayerRepo is the GORM-backed adapter for the LOCAL taxpayer cache —
@@ -33,6 +34,15 @@ func NewTaxpayerRepo(db *gorm.DB) *TaxpayerRepo {
 
 // ── Cache writes (sync worker) ──────────────────────────────────────────────
 
+// silentWrites returns a session with its SQL logger muted. The cache upserts are
+// bulk batch writes (CreateInBatches of up to 500 rows) whose multi-row ON CONFLICT
+// statements routinely cross GORM's slow-query threshold; logging each full
+// statement floods the log on every sync run. The mute is scoped to these writes
+// only — the read/hot path keeps the connection's normal slow-query / error logging.
+func (r *TaxpayerRepo) silentWrites() *gorm.DB {
+	return r.db.Session(&gorm.Session{Logger: r.db.Logger.LogMode(logger.Silent)})
+}
+
 // UpsertOffices refreshes cached_offices by office_id (idempotent). name/state_id/
 // tax_controller/synced_at are overwritten on conflict so a renamed, re-homed, or
 // re-controlled office propagates on the next nightly run. Batched to keep a large
@@ -41,7 +51,7 @@ func (r *TaxpayerRepo) UpsertOffices(ctx context.Context, offices []pmodels.Cach
 	if len(offices) == 0 {
 		return 0, nil
 	}
-	res := r.db.WithContext(ctx).
+	res := r.silentWrites().WithContext(ctx).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "office_id"}},
 			DoUpdates: clause.AssignmentColumns([]string{"name", "state_id", "tax_controller", "synced_at", "updated_at"}),
@@ -55,7 +65,7 @@ func (r *TaxpayerRepo) UpsertStates(ctx context.Context, states []pmodels.Cached
 	if len(states) == 0 {
 		return 0, nil
 	}
-	res := r.db.WithContext(ctx).
+	res := r.silentWrites().WithContext(ctx).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "state_id"}},
 			DoUpdates: clause.AssignmentColumns([]string{"name", "synced_at", "updated_at"}),
@@ -72,7 +82,7 @@ func (r *TaxpayerRepo) UpsertTaxpayers(ctx context.Context, rows []pmodels.Taxpa
 	if len(rows) == 0 {
 		return 0, nil
 	}
-	res := r.db.WithContext(ctx).
+	res := r.silentWrites().WithContext(ctx).
 		Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "taxpayer_id"}},
 			DoUpdates: clause.AssignmentColumns([]string{

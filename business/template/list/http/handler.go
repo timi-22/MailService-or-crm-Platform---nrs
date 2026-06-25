@@ -13,13 +13,12 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-// Handler adapts GET /api/v1/templates?scope=all|system|personal onto the
+// Handler adapts GET /api/v1/templates?scope=all|system|custom onto the
 // use-case.
 func Handler(uc list.UseCase) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		out, err := uc.Execute(c.UserContext(), list.Input{
-			UserID: utils.GetUserID(c),
-			Scope:  c.Query("scope", "all"),
+			Scope: c.Query("scope", "all"),
 		})
 		if err != nil {
 			return utils.SendError(c, fiber.StatusInternalServerError, err.Error())

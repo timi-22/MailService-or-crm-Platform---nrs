@@ -2,15 +2,15 @@ package models
 
 import "time"
 
-// EmailTemplate — scope is strictly "system" or "personal".
+// EmailTemplate — scope is strictly "system" or "custom".
 //
-// system  → created_by="SYSTEM", user_id="" — visible to everyone, editable only by super admins.
-// personal → created_by=user's name, user_id=owner uuid — visible only to that user.
+// system → created_by="SYSTEM", user_id="" — visible to everyone, editable only by super admins.
+// custom → created_by=user's name, user_id=owner uuid — visible only to that user.
 type EmailTemplate struct {
 	BaseModel `gorm:"embedded"`
 	Name      string `gorm:"column:name;type:varchar(200);not null"                 json:"name"`
 	Subject   string `gorm:"column:subject;type:varchar(500);not null"              json:"subject"`
-	Scope     string `gorm:"column:scope;type:varchar(20);default:'personal';index" json:"scope"`
+	Scope     string `gorm:"column:scope;type:varchar(20);default:'custom';index" json:"scope"`
 	// Channel defaults to email so existing templates read back identically. SMS
 	// templates use Body as the text; RCS templates carry the structured payload in
 	// RCSBody (a JSONB doc) and leave Subject/Body empty. Body is no longer NOT NULL

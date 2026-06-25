@@ -1,5 +1,5 @@
 /* ============================================================
-   send-email/js/controller.js  —  MailService
+   send-email/js/controller.js  —  E-mailing Client
    Orchestrates the 4-step taxpayer send workflow:
      1 Setup → 2 Recipients → 3 Compose → 4 Review & Send
    ============================================================ */

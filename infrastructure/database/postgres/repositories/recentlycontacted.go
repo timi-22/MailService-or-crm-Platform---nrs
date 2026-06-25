@@ -17,7 +17,7 @@ import (
 // RecentlyContactedRepo is the GORM-backed adapter for the recently_contacted
 // aggregate. It satisfies two business-owned ports from one type: the send
 // feature's write port (Touch, called per recipient by the dispatch path) and the
-// recentlycontacted feature's read port (ListByUser, behind the list view).
+// recentlycontacted feature's read port (List, behind the office-scoped list view).
 type RecentlyContactedRepo struct {
 	db *gorm.DB
 }
@@ -33,15 +33,19 @@ func NewRecentlyContactedRepo(db *gorm.DB) *RecentlyContactedRepo {
 	return &RecentlyContactedRepo{db: db}
 }
 
-// Touch upserts the (user, recipient) aggregate: it inserts a fresh row with
-// sent_count 1, or — on the (user_id, recipient_email) unique conflict —
-// increments sent_count and bumps last_contacted_at. A previously-known TIN is
-// preserved when a later touch carries none (COALESCE(existing, incoming)); the
-// denormalised office_id is likewise refreshed from the touching actor but never
-// cleared back to 0 by a later office-less touch (COALESCE over NULLIF(…,0)). A
-// blank user or recipient is ignored. Best-effort by contract: callers treat a
-// returned error as non-fatal.
-func (r *RecentlyContactedRepo) Touch(ctx context.Context, userID string, officeID int, recipientEmail string, taxID *string) error {
+// Touch upserts the GLOBAL (recipient, TIN) aggregate: it inserts a fresh row with
+// sent_count 1, or — on the (recipient_email, recipient_tax_id) unique conflict —
+// increments sent_count and bumps last_contacted_at. The key is global (not
+// per-user): a second officer contacting the same recipient bumps the same row, so
+// sent_count is the service-wide tally and the office-scoped list view sees one row
+// per recipient. TIN is part of the key, so the same email under a different TIN
+// inserts a separate row rather than bumping this one; an empty taxID ("") is a
+// first-class key value (the TIN-less bucket). user_id and office_id are refreshed
+// to the latest toucher ("last contacted by / from"): office_id never clears back
+// to 0 on a later office-less touch (COALESCE over NULLIF(…,0)); user_id is always
+// non-empty here (blank-user touches return early). A blank user or recipient is
+// ignored. Best-effort by contract: callers treat a returned error as non-fatal.
+func (r *RecentlyContactedRepo) Touch(ctx context.Context, userID string, officeID int, recipientEmail string, taxID string) error {
 	if userID == "" || recipientEmail == "" {
 		return nil
 	}
@@ -56,11 +60,11 @@ func (r *RecentlyContactedRepo) Touch(ctx context.Context, userID string, office
 	}
 	return r.db.WithContext(ctx).
 		Clauses(clause.OnConflict{
-			Columns: []clause.Column{{Name: "user_id"}, {Name: "recipient_email"}},
+			Columns: []clause.Column{{Name: "recipient_email"}, {Name: "recipient_tax_id"}},
 			DoUpdates: clause.Assignments(map[string]interface{}{
 				"last_contacted_at": now,
 				"sent_count":        gorm.Expr("recently_contacted.sent_count + 1"),
-				"recipient_tax_id":  gorm.Expr("COALESCE(recently_contacted.recipient_tax_id, EXCLUDED.recipient_tax_id)"),
+				"user_id":           gorm.Expr("EXCLUDED.user_id"),
 				"office_id":         gorm.Expr("COALESCE(NULLIF(EXCLUDED.office_id, 0), recently_contacted.office_id)"),
 				"updated_at":        now,
 			}),

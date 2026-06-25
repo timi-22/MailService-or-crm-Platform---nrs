@@ -1,5 +1,5 @@
 /* ============================================================
-   senders/js/controller.js — MailService
+   senders/js/controller.js — E-mailing Client
    Self-contained MVC for the unified Senders Directory.
 
    Reads GET /api/v1/senders (office-scoped on the server by the
@@ -71,7 +71,7 @@ const SendersController = (() => {
         <div class="sd-page-header">
           <div class="ms-container sd-header-inner">
             <div>
-              <span class="sd-eyebrow">MailService</span>
+              <span class="sd-eyebrow">E-mailing Client</span>
               <h1>Senders</h1>
               <p>All sending identities across email, SMS and RCS — scoped to your offices</p>
             </div>

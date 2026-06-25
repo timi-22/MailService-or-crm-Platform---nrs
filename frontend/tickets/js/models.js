@@ -1,5 +1,5 @@
 /* ============================================================
-   tickets/js/models.js  —  MailService Support Desk
+   tickets/js/models.js  —  E-mailing Client Support Desk
    Data layer · state · API calls (AuthManager-backed).
    ============================================================ */
 'use strict';

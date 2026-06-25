@@ -9,8 +9,8 @@ import "time"
 // from the cached_offices / cached_states tables at sync time (the names are
 // stagnant; a nightly job refreshes them) so a list view never joins to IDM.
 // tc_name (the tax controller's name) is likewise denormalised at sync time from
-// the office's authoritative record, so it can be merged into a send (@controller)
-// without a lookup.
+// the office's authoritative record, so it can be merged into a send (the @controller
+// merge variable) without a lookup.
 type TaxpayerDetail struct {
 	// TaxpayerID is the external registration primary key (kept as text so any id
 	// shape — int, uuid, composite string — round-trips unchanged).

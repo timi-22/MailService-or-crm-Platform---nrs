@@ -17,10 +17,10 @@ type UseCase struct {
 	Repo contracts.TemplateRepo
 }
 
-// Execute returns the templates visible for the (user, scope) pair, filtered to
-// the requested channel.
+// Execute returns the templates visible for the given scope, filtered to the
+// requested channel.
 func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
-	ts, err := uc.Repo.ListByScopeChannel(ctx, in.UserID, in.Scope, in.Channel)
+	ts, err := uc.Repo.ListByScopeChannel(ctx, in.Scope, in.Channel)
 	if err != nil {
 		return Output{}, err
 	}

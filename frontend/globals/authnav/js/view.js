@@ -1,5 +1,5 @@
 /* ============================================================
-   authnav/js/view.js  —  MailService authnav rendering layer
+   authnav/js/view.js  —  E-mailing Client authnav rendering layer
    Pure DOM manipulation — zero business logic.
    ============================================================ */
 

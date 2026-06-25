@@ -1,5 +1,5 @@
 /* ============================================================
-   settings/js/models.js  —  MailService channel & provider settings
+   settings/js/models.js  —  E-mailing Client channel & provider settings
    Reads channel configuration; normalises a forgiving response shape.
    ============================================================ */
 'use strict';

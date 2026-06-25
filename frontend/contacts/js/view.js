@@ -1,6 +1,9 @@
 /* ============================================================
-   contacts/js/view.js  —  MailService CRM
-   Pure DOM rendering — no business logic, no API calls.
+   contacts/js/view.js  —  E-mailing Client CRM
+   Pure DOM rendering for the READ-ONLY unified directory
+   (taxpayer_details ∪ consultants). No create / edit / import /
+   notes — the directory is a projection; each source owns its
+   own writes (the 2h taxpayer sync · the consultant CRUD).
    ============================================================ */
 'use strict';
 
@@ -16,41 +19,24 @@ const ContactsView = (() => {
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
+
     function initials(name) {
         if (!name) return '?';
         return name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
     }
 
-    function fmtDate(iso) {
-        if (!iso) return '—';
-        const d = new Date(iso);
-        if (isNaN(d)) return '—';
-        return d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
-    }
-
-    function fmtDateTime(iso) {
-        if (!iso) return '—';
-        const d = new Date(iso);
-        if (isNaN(d)) return '—';
-        return d.toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-    }
-
-    function relTime(iso) {
-        if (!iso) return '';
-        const d = new Date(iso);
-        if (isNaN(d)) return '';
-        const diff = (Date.now() - d.getTime()) / 1000;
-        if (diff < 60)      return 'just now';
-        if (diff < 3600)    return `${Math.floor(diff / 60)}m ago`;
-        if (diff < 86400)   return `${Math.floor(diff / 3600)}h ago`;
-        if (diff < 604800)  return `${Math.floor(diff / 86400)}d ago`;
-        return fmtDate(iso);
-    }
-
     function statusBadge(status) {
         const s = (status || '').toLowerCase();
-        const lbl = s ? s[0].toUpperCase() + s.slice(1) : 'Unknown';
+        const lbl = s ? cap(s) : 'Unknown';
         return `<span class="cr-badge cr-badge--${esc(s)}"><span class="cr-badge__dot"></span>${esc(lbl)}</span>`;
+    }
+
+    // Source tag — which roll the row came from (taxpayer | consultant).
+    function typeBadge(type) {
+        const t = (type || '').toLowerCase();
+        const lbl = t === 'consultant' ? 'Consultant' : 'Taxpayer';
+        return `<span class="cr-badge cr-badge--${esc(t)}"><span class="cr-badge__dot"></span>${lbl}</span>`;
     }
 
     /* ── page shell (toolbar + table container) ───────────────────────── */
@@ -60,34 +46,27 @@ const ContactsView = (() => {
         <div class="ms-container cr-wrap">
             <header class="cr-page-head">
                 <div>
+                    <span class="cr-eyebrow">E-mailing Client</span>
                     <h1 class="cr-page-title">Contacts</h1>
-                    <p class="cr-page-sub">Your taxpayer & stakeholder directory — search, segment and act.</p>
-                </div>
-                <div class="cr-page-head__actions">
-                    <button class="cr-btn cr-btn--ghost" id="cr-import-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                        Import
-                    </button>
-                    <button class="cr-btn cr-btn--primary" id="cr-add-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                        Add contact
-                    </button>
+                    <p class="cr-page-sub">Unified directory — taxpayers &amp; consultants. Search, filter and review.</p>
                 </div>
             </header>
 
             <div class="cr-toolbar">
                 <div class="cr-search">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="search" id="cr-search-input" class="cr-search__input" placeholder="Search name, email, phone, TIN, company…" autocomplete="off">
+                    <input type="search" id="cr-search-input" class="cr-search__input" placeholder="Search name, email or TIN…" autocomplete="off">
                 </div>
+                <select class="cr-select" id="cr-filter-type">
+                    <option value="">All sources</option>
+                    ${M().TYPES.map(t => `<option value="${t}">${cap(t)}</option>`).join('')}
+                </select>
                 <select class="cr-select" id="cr-filter-status">
                     <option value="">All statuses</option>
-                    ${M().STATUSES.map(s => `<option value="${s}">${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}
+                    ${M().STATUSES.map(s => `<option value="${s}">${cap(s)}</option>`).join('')}
                 </select>
-                <select class="cr-select" id="cr-filter-type">
-                    <option value="">All types</option>
-                    ${M().CONTACT_TYPES.map(s => `<option value="${s}">${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}
-                </select>
+                <input class="cr-select" id="cr-filter-state" placeholder="State" autocomplete="off">
+                <input class="cr-select" id="cr-filter-office" placeholder="Tax office" autocomplete="off">
                 <button class="cr-btn cr-btn--ghost cr-btn--sm" id="cr-clear-filters" style="display:none">Clear</button>
             </div>
 
@@ -101,45 +80,47 @@ const ContactsView = (() => {
 
     function showTableLoading() {
         const r = document.getElementById('cr-table-region');
-        if (r) r.innerHTML = `<div class="cr-loading"><span class="cr-spinner"></span> Loading contacts…</div>`;
+        if (r) r.innerHTML = `<div class="cr-loading"><span class="cr-spinner"></span> Loading directory…</div>`;
     }
 
     function showTableError(msg) {
         const r = document.getElementById('cr-table-region');
-        if (r) r.innerHTML = `<div class="cr-empty"><div class="cr-empty__icon">⚠️</div><p>${esc(msg || 'Failed to load contacts.')}</p></div>`;
+        if (r) r.innerHTML = `<div class="cr-empty"><div class="cr-empty__icon">⚠️</div><p>${esc(msg || 'Failed to load directory.')}</p></div>`;
     }
 
     /* ── table ─────────────────────────────────────────────────────────── */
-    function renderTable(contacts, pagination, selectedId) {
+    function renderTable(entries, pagination, selectedKey) {
         const r = document.getElementById('cr-table-region');
         if (!r) return;
 
-        if (!contacts.length) {
+        if (!entries.length) {
             r.innerHTML = `<div class="cr-empty">
                 <div class="cr-empty__icon">👥</div>
-                <p class="cr-empty__title">No contacts found</p>
-                <p class="cr-empty__sub">Try adjusting your filters, or add your first contact.</p>
+                <p class="cr-empty__title">No records found</p>
+                <p class="cr-empty__sub">Try adjusting your search or filters.</p>
             </div>`;
             return;
         }
 
-        const rows = contacts.map(c => {
-            return `<tr class="cr-row${selectedId === c.id ? ' cr-row--active' : ''}" data-id="${esc(c.id)}" tabindex="0">
+        const rows = entries.map(e => {
+            const key = `${e.type}:${e.id}`;
+            return `<tr class="cr-row${selectedKey === key ? ' cr-row--active' : ''}" data-type="${esc(e.type)}" data-id="${esc(e.id)}" tabindex="0">
                 <td>
                     <div class="cr-cell-name">
-                        <span class="cr-avatar" aria-hidden="true">${esc(initials(c.full_name))}</span>
+                        <span class="cr-avatar" aria-hidden="true">${esc(initials(e.name))}</span>
                         <div class="cr-cell-name__text">
-                            <span class="cr-cell-name__primary">${esc(c.full_name || '—')}</span>
-                            <span class="cr-cell-name__secondary">${esc(c.title || c.contact_type || '')}</span>
+                            <span class="cr-cell-name__primary">${esc(e.name || '—')}</span>
+                            ${e.firm ? `<span class="cr-cell-name__secondary">${esc(e.firm)}</span>` : ''}
                         </div>
                     </div>
                 </td>
-                <td><span class="cr-mono">${esc(c.email || '—')}</span></td>
-                <td><span class="cr-mono">${esc(c.phone || '—')}</span></td>
-                <td>${esc(c.company || '—')}</td>
-                <td>${esc(c.tax_office || '—')}</td>
-                <td>${statusBadge(c.status)}</td>
-                <td class="cr-cell-muted">${esc(fmtDate(c.last_contacted_at))}</td>
+                <td>${typeBadge(e.type)}</td>
+                <td><span class="cr-mono">${esc(e.email || '—')}</span></td>
+                <td><span class="cr-mono">${esc(e.phone || '—')}</span></td>
+                <td><span class="cr-mono">${esc(e.tin || '—')}</span></td>
+                <td>${esc(e.office || '—')}</td>
+                <td>${esc(e.state || '—')}</td>
+                <td>${statusBadge(e.status)}</td>
             </tr>`;
         }).join('');
 
@@ -148,8 +129,8 @@ const ContactsView = (() => {
                 <table class="cr-table">
                     <thead>
                         <tr>
-                            <th>Name</th><th>Email</th><th>Phone</th><th>Company</th>
-                            <th>Tax office</th><th>Status</th><th>Last contacted</th>
+                            <th>Name</th><th>Source</th><th>Email</th><th>Phone</th>
+                            <th>TIN</th><th>Office</th><th>State</th><th>Status</th>
                         </tr>
                     </thead>
                     <tbody>${rows}</tbody>
@@ -167,7 +148,7 @@ const ContactsView = (() => {
         const end   = Math.min(page * limit, total);
         return `
             <div class="cr-pagination">
-                <span class="cr-pagination__info">Showing ${start}–${end} of ${total.toLocaleString()} contacts</span>
+                <span class="cr-pagination__info">Showing ${start}–${end} of ${total.toLocaleString()} records</span>
                 <div class="cr-pagination__ctrls">
                     <button class="cr-btn cr-btn--ghost cr-btn--sm" id="cr-page-prev" ${page <= 1 ? 'disabled' : ''}>Prev</button>
                     <span class="cr-pagination__page">Page ${page} of ${pages}</span>
@@ -181,7 +162,7 @@ const ContactsView = (() => {
         const wrap = document.getElementById('cr-active-filters');
         if (!wrap) return;
         const chips = [];
-        const labelMap = { status: 'Status', contact_type: 'Type', state: 'State', tax_office: 'Tax office' };
+        const labelMap = { type: 'Source', status: 'Status', state: 'State', tax_office: 'Tax office' };
         Object.entries(labelMap).forEach(([k, lbl]) => {
             if (filters[k]) chips.push(`<span class="cr-fchip">${lbl}: <b>${esc(filters[k])}</b><button data-clear-filter="${k}" aria-label="Clear">&times;</button></span>`);
         });
@@ -194,140 +175,38 @@ const ContactsView = (() => {
         if (b) b.style.display = v ? 'inline-flex' : 'none';
     }
 
-    /* ── contact form (shared by create + edit) ───────────────────────── */
-    function contactFormHtml(c) {
-        c = c || {};
-        const opt = (arr, val) => arr.map(o => `<option value="${o}"${val === o ? ' selected' : ''}>${o[0].toUpperCase() + o.slice(1)}</option>`).join('');
-        return `
-        <div class="cr-form-grid">
-            <div class="cr-field cr-field--full">
-                <label class="cr-label">Full name <span class="cr-req">*</span></label>
-                <input class="cr-input" name="full_name" value="${esc(c.full_name)}" placeholder="Jane Doe">
-            </div>
-            <div class="cr-field">
-                <label class="cr-label">Email</label>
-                <input class="cr-input" name="email" type="email" value="${esc(c.email)}" placeholder="jane@example.com">
-            </div>
-            <div class="cr-field">
-                <label class="cr-label">Phone</label>
-                <input class="cr-input" name="phone" value="${esc(c.phone)}" placeholder="+234…">
-            </div>
-            <div class="cr-field">
-                <label class="cr-label">TIN</label>
-                <input class="cr-input" name="tin" value="${esc(c.tin)}" placeholder="Tax ID number">
-            </div>
-            <div class="cr-field">
-                <label class="cr-label">Company</label>
-                <input class="cr-input" name="company" value="${esc(c.company)}">
-            </div>
-            <div class="cr-field">
-                <label class="cr-label">Title</label>
-                <input class="cr-input" name="title" value="${esc(c.title)}">
-            </div>
-            <div class="cr-field">
-                <label class="cr-label">Tax office</label>
-                <input class="cr-input" name="tax_office" value="${esc(c.tax_office)}">
-            </div>
-            <div class="cr-field">
-                <label class="cr-label">State</label>
-                <input class="cr-input" name="state" value="${esc(c.state)}">
-            </div>
-            <div class="cr-field">
-                <label class="cr-label">Contact type</label>
-                <select class="cr-input" name="contact_type">
-                    <option value="">—</option>
-                    ${opt(M().CONTACT_TYPES, c.contact_type)}
-                </select>
-            </div>
-            <div class="cr-field">
-                <label class="cr-label">Status</label>
-                <select class="cr-input" name="status">
-                    ${opt(M().STATUSES, c.status || 'active')}
-                </select>
-            </div>
-            <div class="cr-field cr-field--full">
-                <label class="cr-label">Address</label>
-                <input class="cr-input" name="address" value="${esc(c.address)}">
-            </div>
-            <div class="cr-field cr-field--full">
-                <label class="cr-label">Summary</label>
-                <textarea class="cr-input cr-textarea" name="summary" rows="2" placeholder="Short note about this contact…">${esc(c.summary)}</textarea>
-            </div>
-        </div>`;
+    /* ── read-only detail drawer ──────────────────────────────────────── */
+    function openDrawer() {
+        const b = document.getElementById('cr-drawer-backdrop');
+        const d = document.getElementById('cr-drawer');
+        if (b) b.classList.add('open');
+        if (d) { d.classList.add('open', 'cr-drawer--open'); d.setAttribute('aria-hidden', 'false'); }
     }
 
-    function openContactModal(mode, contact) {
-        document.getElementById('cr-modal-title').textContent = mode === 'edit' ? 'Edit Contact' : 'New Contact';
-        document.getElementById('cr-modal-body').innerHTML = contactFormHtml(contact);
-        document.getElementById('cr-modal-save').textContent = mode === 'edit' ? 'Save Changes' : 'Create Contact';
-        _show('cr-contact-modal', 'cr-modal-backdrop');
+    function closeDrawer() {
+        const b = document.getElementById('cr-drawer-backdrop');
+        const d = document.getElementById('cr-drawer');
+        if (b) b.classList.remove('open');
+        if (d) { d.classList.remove('open', 'cr-drawer--open'); d.setAttribute('aria-hidden', 'true'); }
     }
 
-    function closeContactModal() { _hide('cr-contact-modal', 'cr-modal-backdrop'); }
-
-    function readContactForm() {
-        const body = document.getElementById('cr-modal-body');
-        const data = {};
-        body.querySelectorAll('[name]').forEach(el => {
-            const v = el.value.trim();
-            if (v !== '') data[el.name] = v;
-        });
-        return data;
-    }
-
-    /* ── import modal ──────────────────────────────────────────────────── */
-    function openImportModal() {
-        document.getElementById('cr-import-body').innerHTML = `
-            <p class="cr-hint">Paste contacts below — one per line. Either include a header row with known field
-            names (<code>full_name, email, phone, tin, company, tax_office, state, contact_type, status</code>)
-            or paste plain <code>full_name, email, phone</code> rows.</p>
-            <textarea class="cr-input cr-textarea" id="cr-import-text" rows="10"
-                placeholder="full_name,email,phone&#10;Jane Doe,jane@example.com,+2348012345678&#10;John Smith,john@example.com,+2348087654321"></textarea>
-            <div class="cr-import-preview" id="cr-import-preview"></div>`;
-        document.getElementById('cr-import-run').disabled = true;
-        _show('cr-import-modal', 'cr-import-backdrop');
-    }
-
-    function renderImportPreview(rows) {
-        const wrap = document.getElementById('cr-import-preview');
-        if (!wrap) return;
-        if (!rows.length) { wrap.innerHTML = ''; document.getElementById('cr-import-run').disabled = true; return; }
-        document.getElementById('cr-import-run').disabled = false;
-        const head = rows.slice(0, 5).map(r =>
-            `<tr><td>${esc(r.full_name || '—')}</td><td>${esc(r.email || '—')}</td><td>${esc(r.phone || '—')}</td></tr>`
-        ).join('');
-        wrap.innerHTML = `
-            <div class="cr-import-preview__head">${rows.length} contact(s) detected${rows.length > 5 ? ' — showing first 5' : ''}</div>
-            <table class="cr-mini-table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th></tr></thead><tbody>${head}</tbody></table>`;
-    }
-
-    function closeImportModal() { _hide('cr-import-modal', 'cr-import-backdrop'); }
-    function getImportText() { const t = document.getElementById('cr-import-text'); return t ? t.value : ''; }
-
-    /* ── detail drawer ─────────────────────────────────────────────────── */
-    function openDrawer() { _show('cr-drawer', 'cr-drawer-backdrop'); document.getElementById('cr-drawer').classList.add('cr-drawer--open'); }
-    function closeDrawer() { _hide('cr-drawer', 'cr-drawer-backdrop'); document.getElementById('cr-drawer').classList.remove('cr-drawer--open'); }
-
-    function drawerLoading() {
-        const el = document.getElementById('cr-drawer-inner');
-        if (el) el.innerHTML = `<div class="cr-loading"><span class="cr-spinner"></span> Loading…</div>`;
-    }
-
-    function renderDrawer(c) {
+    function renderDrawer(e) {
         const el = document.getElementById('cr-drawer-inner');
         if (!el) return;
-        const field = (lbl, val, mono) => `
-            <div class="cr-detail-row">
+        const field = (lbl, val, mono) => {
+            if (val == null || val === '') return '';
+            return `<div class="cr-detail-row">
                 <span class="cr-detail-row__label">${esc(lbl)}</span>
-                <span class="cr-detail-row__val${mono ? ' cr-mono' : ''}">${val || '—'}</span>
+                <span class="cr-detail-row__val${mono ? ' cr-mono' : ''}">${val}</span>
             </div>`;
+        };
         el.innerHTML = `
         <div class="cr-drawer__head">
             <div class="cr-drawer__id">
-                <span class="cr-avatar cr-avatar--lg" aria-hidden="true">${esc(initials(c.full_name))}</span>
+                <span class="cr-avatar cr-avatar--lg" aria-hidden="true">${esc(initials(e.name))}</span>
                 <div>
-                    <h2 class="cr-drawer__name" id="cr-drawer-title">${esc(c.full_name || '—')}</h2>
-                    <p class="cr-drawer__meta">${esc(c.contact_type || 'contact')} · ${statusBadge(c.status)}</p>
+                    <h2 class="cr-drawer__name" id="cr-drawer-title">${esc(e.name || '—')}</h2>
+                    <p class="cr-drawer__meta">${typeBadge(e.type)} · ${statusBadge(e.status)}</p>
                 </div>
             </div>
             <button class="cr-icon-btn" id="cr-drawer-close" aria-label="Close">
@@ -335,124 +214,22 @@ const ContactsView = (() => {
             </button>
         </div>
 
-        <div class="cr-drawer__actions">
-            <button class="cr-btn cr-btn--ghost cr-btn--sm" id="cr-drawer-edit">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                Edit
-            </button>
-            <button class="cr-btn cr-btn--ghost cr-btn--sm cr-btn--danger" id="cr-drawer-delete">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                Delete
-            </button>
-        </div>
-
-        <div class="cr-tabs" id="cr-drawer-tabs">
-            <button class="cr-tab active" data-tab="details">Details</button>
-            <button class="cr-tab" data-tab="notes">Notes</button>
-            <button class="cr-tab" data-tab="activity">Activity</button>
-        </div>
-
         <div class="cr-tabpanel active" data-panel="details">
-            ${field('Email', esc(c.email), true)}
-            ${field('Phone', esc(c.phone), true)}
-            ${field('TIN', esc(c.tin), true)}
-            ${field('Company', esc(c.company))}
-            ${field('Title', esc(c.title))}
-            ${field('Tax office', esc(c.tax_office))}
-            ${field('State', esc(c.state))}
-            ${field('Address', esc(c.address))}
-            ${field('Source', esc(c.source))}
-            ${field('Last contacted', esc(fmtDateTime(c.last_contacted_at)))}
-            ${field('Created by', esc(c.created_by))}
-            ${c.summary ? `<div class="cr-detail-summary"><span class="cr-detail-row__label">Summary</span><p>${esc(c.summary)}</p></div>` : ''}
-        </div>
-
-        <div class="cr-tabpanel" data-panel="notes">
-            <div class="cr-note-compose">
-                <textarea class="cr-input cr-textarea" id="cr-note-input" rows="2" placeholder="Add a note…"></textarea>
-                <div class="cr-note-compose__row">
-                    <label class="cr-check"><input type="checkbox" id="cr-note-pin"> Pin to top</label>
-                    <button class="cr-btn cr-btn--primary cr-btn--sm" id="cr-note-add">Add note</button>
-                </div>
-            </div>
-            <div id="cr-notes-list" class="cr-notes-list"><div class="cr-loading"><span class="cr-spinner"></span> Loading notes…</div></div>
-        </div>
-
-        <div class="cr-tabpanel" data-panel="activity">
-            <div id="cr-activity-list" class="cr-activity-list"><div class="cr-loading"><span class="cr-spinner"></span> Loading activity…</div></div>
+            ${field('Email', esc(e.email), true)}
+            ${field('Phone', esc(e.phone), true)}
+            ${field('TIN', esc(e.tin), true)}
+            ${e.type === 'consultant' ? field('Firm', esc(e.firm)) : ''}
+            ${field('Tax office', esc(e.office))}
+            ${field('State', esc(e.state))}
+            ${field('Address', esc(e.address))}
         </div>`;
-    }
-
-    function renderNotes(notes) {
-        const wrap = document.getElementById('cr-notes-list');
-        if (!wrap) return;
-        if (!notes.length) { wrap.innerHTML = `<div class="cr-empty cr-empty--sm"><p>No notes yet.</p></div>`; return; }
-        const sorted = [...notes].sort((a, b) => (b.pinned - a.pinned) || (new Date(b.created_at) - new Date(a.created_at)));
-        wrap.innerHTML = sorted.map(n => `
-            <div class="cr-note${n.pinned ? ' cr-note--pinned' : ''}">
-                ${n.pinned ? '<span class="cr-note__pin" title="Pinned">📌</span>' : ''}
-                <div class="cr-note__body">${esc(n.body)}</div>
-                <div class="cr-note__foot">
-                    <span>${esc(n.author_tag || 'agent')} · ${esc(relTime(n.created_at))}</span>
-                    <button class="cr-note__del" data-del-note="${esc(n.id)}" aria-label="Delete note">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
-                    </button>
-                </div>
-            </div>`).join('');
-    }
-
-    function renderActivity(items) {
-        const wrap = document.getElementById('cr-activity-list');
-        if (!wrap) return;
-        if (!items.length) { wrap.innerHTML = `<div class="cr-empty cr-empty--sm"><p>No activity recorded.</p></div>`; return; }
-        const iconFor = (type) => {
-            const t = (type || '').toLowerCase();
-            if (t.includes('email'))   return '📧';
-            if (t.includes('sms'))     return '📱';
-            if (t.includes('rcs'))     return '💬';
-            if (t.includes('call'))    return '📞';
-            if (t.includes('ticket'))  return '🎫';
-            if (t.includes('note'))    return '📝';
-            if (t.includes('create'))  return '✨';
-            if (t.includes('update'))  return '✏️';
-            return '•';
-        };
-        const sorted = [...items].sort((a, b) => new Date(b.occurred_at) - new Date(a.occurred_at));
-        wrap.innerHTML = `<div class="cr-timeline">${sorted.map(a => `
-            <div class="cr-timeline__item">
-                <span class="cr-timeline__icon" aria-hidden="true">${iconFor(a.type)}</span>
-                <div class="cr-timeline__body">
-                    <div class="cr-timeline__title">${esc(a.title || a.type || 'Activity')}${a.channel ? ` <span class="cr-timeline__chan">${esc(a.channel)}</span>` : ''}</div>
-                    ${a.description ? `<div class="cr-timeline__desc">${esc(a.description)}</div>` : ''}
-                    <div class="cr-timeline__meta">${esc(a.actor_tag || 'system')} · ${esc(fmtDateTime(a.occurred_at))}</div>
-                </div>
-            </div>`).join('')}</div>`;
-    }
-
-    function switchTab(name) {
-        document.querySelectorAll('#cr-drawer-tabs .cr-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
-        document.querySelectorAll('#cr-drawer-inner .cr-tabpanel').forEach(p => p.classList.toggle('active', p.dataset.panel === name));
-    }
-
-    /* ── generic show/hide ─────────────────────────────────────────────── */
-    function _show(modalId, backdropId) {
-        const m = document.getElementById(modalId), b = document.getElementById(backdropId);
-        if (b) b.classList.add('open');
-        if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
-    }
-    function _hide(modalId, backdropId) {
-        const m = document.getElementById(modalId), b = document.getElementById(backdropId);
-        if (b) b.classList.remove('open');
-        if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); }
     }
 
     return {
         esc,
         renderShell, showTableLoading, showTableError,
         renderTable, renderActiveFilters, setClearVisible,
-        openContactModal, closeContactModal, readContactForm,
-        openImportModal, renderImportPreview, closeImportModal, getImportText,
-        openDrawer, closeDrawer, drawerLoading, renderDrawer, renderNotes, renderActivity, switchTab,
+        openDrawer, closeDrawer, renderDrawer,
     };
 })();
 

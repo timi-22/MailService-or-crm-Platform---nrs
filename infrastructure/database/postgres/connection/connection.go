@@ -5,6 +5,7 @@ package postgres
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"email-service-app/infrastructure/config"
@@ -34,10 +35,11 @@ func Open(cfg *config.Configuration) (*gorm.DB, error) {
 		cfg.Database.SSLMode, cfg.Database.TimeZone,
 	)
 
-	logLevel := logger.Silent
-	if cfg.App.Mode == "development" {
-		logLevel = logger.Info
-	}
+	// GORM verbosity is config-driven (PG_LOG_LEVEL: silent|error|warn|info) so log
+	// volume can be tuned without a rebuild. When unset, development defaults to
+	// "warn" (slow-query + error lines, but NOT every statement) and other modes to
+	// "silent". Set PG_LOG_LEVEL=info to restore full per-statement SQL logging.
+	logLevel := resolveGormLogLevel(cfg.Database.LogLevel, cfg.App.Mode)
 
 	// PrepareStmt makes GORM cache a prepared statement per connection and reuse
 	// it across calls — the main "performant db" win (fewer parse/plan round-trips
@@ -86,4 +88,24 @@ func Open(cfg *config.Configuration) (*gorm.DB, error) {
 	}
 
 	return db, nil
+}
+
+// resolveGormLogLevel maps PG_LOG_LEVEL (silent|error|warn|info) onto a gorm logger
+// level. An empty or unrecognised value falls back to the mode default: development
+// → Warn (slow queries + errors, no per-statement spam), every other mode → Silent.
+func resolveGormLogLevel(level, mode string) logger.LogLevel {
+	switch strings.ToLower(strings.TrimSpace(level)) {
+	case "silent":
+		return logger.Silent
+	case "error":
+		return logger.Error
+	case "warn", "warning":
+		return logger.Warn
+	case "info":
+		return logger.Info
+	}
+	if mode == "development" {
+		return logger.Warn
+	}
+	return logger.Silent
 }

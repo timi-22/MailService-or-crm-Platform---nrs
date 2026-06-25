@@ -1,5 +1,5 @@
 /* ============================================================
-   global.css  —  MailService
+   global.css  —  E-mailing Client
    Tailwind CSS v3 base reset  +  Design-system theme variables
    ============================================================ */
 
@@ -255,7 +255,32 @@ body {
     transition: background-color var(--t-norm), color var(--t-norm);
 }
 
-main { flex: 1 0 auto; }
+main { flex: 1 0 auto; position: relative; z-index: 1; }
+
+/* ── Ambient background mesh — shared across every authenticated page ───
+   A subtle radial "mesh" painted on a fixed body::before, behind all page
+   content (main is lifted above it via z-index). One source of truth so the
+   dashboard's ambient backdrop is consistent on contacts, senders, tickets,
+   settings, recently-contacted, etc. A page opts out by overriding
+   body::before (see login, which keeps its bespoke hero). ───────────────── */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 70% 50% at 15% 0%,  rgba(185,28,28,0.055) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 40% at 85% 100%, rgba(185,28,28,0.035) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 60% at 50% 50%,  rgba(120,10,10,0.018) 0%, transparent 80%);
+    transition: background 0.4s;
+}
+[data-theme="dark"] body::before {
+    background:
+        radial-gradient(ellipse 70% 50% at 15% 0%,  rgba(220,38,38,0.09) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 40% at 85% 100%, rgba(185,28,28,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 60% at 50% 50%,  rgba(120,10,10,0.04) 0%, transparent 80%);
+}
 
 /* ── Container ──────────────────────────────────────────────────────── */
 .ms-container {

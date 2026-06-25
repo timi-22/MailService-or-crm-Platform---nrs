@@ -1,7 +1,7 @@
 /* ============================================================
-   dashboard/styles.css  —  MailService Dashboard
+   dashboard/styles.css  —  E-mailing Client Dashboard
    Refined, editorial, government-grade design system.
-   Summary-only: header + Overview/Delivery metric cards.
+   Header + Overview/Delivery metric cards + capability launchpad.
    ============================================================ */
 
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap');
@@ -23,26 +23,7 @@ body {
     position: relative;
 }
 
-/* Ambient background mesh — full page */
-.dashboard-root::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background:
-        radial-gradient(ellipse 70% 50% at 15% 0%, rgba(185,28,28,0.055) 0%, transparent 65%),
-        radial-gradient(ellipse 50% 40% at 85% 100%, rgba(185,28,28,0.035) 0%, transparent 60%),
-        radial-gradient(ellipse 40% 60% at 50% 50%, rgba(120,10,10,0.018) 0%, transparent 80%);
-    transition: background 0.4s;
-}
-
-[data-theme="dark"] .dashboard-root::before {
-    background:
-        radial-gradient(ellipse 70% 50% at 15% 0%, rgba(220,38,38,0.09) 0%, transparent 65%),
-        radial-gradient(ellipse 50% 40% at 85% 100%, rgba(185,28,28,0.06) 0%, transparent 60%),
-        radial-gradient(ellipse 40% 60% at 50% 50%, rgba(120,10,10,0.04) 0%, transparent 80%);
-}
+/* Ambient background mesh now lives globally (globals/global.css → body::before). */
 
 .dashboard-container {
     position: relative;
@@ -259,6 +240,104 @@ body {
     border-color: rgba(248, 113, 113, 0.2);
 }
 
+/* ── Launchpad ─────────────────────────────────────────────── */
+.dash-launch {
+    margin-bottom: var(--sp-8, 2rem);
+}
+
+.dash-launch-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--sp-3, 0.75rem);
+}
+
+@media (max-width: 760px) {
+    .dash-launch-grid { grid-template-columns: 1fr; }
+}
+
+.dash-tile {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3, 0.75rem);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-lg, 12px);
+    padding: var(--sp-3, 0.75rem) var(--sp-4, 1rem);
+    text-decoration: none;
+    color: inherit;
+    transition: box-shadow 0.2s, border-color 0.2s, transform 0.2s;
+    position: relative;
+    overflow: hidden;
+}
+
+.dash-tile::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 2px;
+    background: transparent;
+    transition: background 0.2s;
+}
+
+.dash-tile:hover {
+    box-shadow: 0 4px 20px rgba(0,0,0,0.07);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+}
+
+.dash-tile:hover::before { background: var(--ms-red); }
+
+.dash-tile__icon {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    line-height: 1;
+    border-radius: var(--r-md, 8px);
+    background: rgba(127, 127, 127, 0.10);
+}
+
+.dash-tile__body {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    flex: 1;
+}
+
+.dash-tile__label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+}
+
+.dash-tile__desc {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dash-tile__arrow {
+    flex-shrink: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: opacity 0.2s, transform 0.2s;
+}
+
+.dash-tile:hover .dash-tile__arrow {
+    opacity: 0.65;
+    transform: translateX(0);
+}
+
 /* ── Loading ───────────────────────────────────────────────── */
 .loading-spinner {
     display: flex;
@@ -293,3 +372,4 @@ body {
 .dashboard-header { animation: fadeUp 0.4s ease both; }
 .metrics-section  { animation: fadeUp 0.4s ease 0.06s both; }
 .metrics-section:nth-of-type(2) { animation-delay: 0.10s; }
+.dash-launch      { animation: fadeUp 0.4s ease 0.14s both; }

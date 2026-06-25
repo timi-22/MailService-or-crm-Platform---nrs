@@ -1,5 +1,5 @@
 /* ============================================================
-   tickets/styles.css  —  MailService Support Desk
+   tickets/styles.css  —  E-mailing Client Support Desk
    Uses global.css design-system variables. Prefix: tk-
    ============================================================ */
 
@@ -7,6 +7,16 @@
 
 /* ── page head ─────────────────────────────────────────────────────── */
 .tk-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-5); }
+.tk-eyebrow {
+    display: block;
+    margin-bottom: var(--sp-2);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--ms-red);
+}
 .tk-page-title { font-size: 1.65rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; }
 .tk-page-sub { font-size: 0.9rem; color: var(--text-secondary); margin-top: 2px; }
 

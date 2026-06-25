@@ -32,7 +32,7 @@ type Input struct {
 	// Recipients is the already-resolved, already-coverage-pruned audience: the
 	// taxpayers this send fans out to (from the resolve-by-taxids / filters step).
 	// The use-case personalises the subject/body per recipient from these fields via
-	// the shared mergevars registry (@name, @taxid, @office …).
+	// the shared mergevars registry (named @name … @controller).
 	Recipients []models.Taxpayer
 
 	// ScheduledAt, when set to a future instant, defers first delivery to that time

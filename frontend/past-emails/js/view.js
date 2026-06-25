@@ -1,5 +1,5 @@
 /* ============================================================
-   past-emails/js/view.js — MailService
+   past-emails/js/view.js — E-mailing Client
    Pure DOM rendering — zero business logic.
    ============================================================ */
 'use strict';
@@ -73,7 +73,7 @@ const PastEmailsView = (() => {
     <div class="ms-container">
       <div class="pe-page-header__inner">
         <div class="pe-page-header__left">
-          <span class="pe-eyebrow">MailService</span>
+          <span class="pe-eyebrow">E-mailing Client</span>
           <h1>Past Emails</h1>
           <p>Full delivery log, grouped view, and performance analytics</p>
         </div>

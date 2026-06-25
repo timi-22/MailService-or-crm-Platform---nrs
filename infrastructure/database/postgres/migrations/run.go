@@ -17,7 +17,7 @@ import (
 // runs AutoMigrate over the model registry plus the hand-written indexes, applies the
 // one-off office-scope backfill, ensures the config-driven gates (allowed offices +
 // the external data-source registry), and (when SEED_DATA is set) seeds the super
-// admin and the three system templates. This is the single
+// admin and the system templates. This is the single
 // place schema DDL is applied — there is no separate migrator runtime; migration runs
 // on boot and only on boot.
 //
@@ -41,6 +41,19 @@ func Run() {
 	if err != nil {
 		logger.Fatal("postgres connect failed", zap.Error(err))
 	}
+
+	// ── ONE-OFF pseudo-migration, runs BEFORE Auto (DELETE after one run per env) ──
+	// Folds EXISTING recently_contacted rows onto the new GLOBAL (recipient_email,
+	// recipient_tax_id) uniqueness BEFORE AutoMigrate builds that unique index from
+	// the struct tags — a pre-existing cross-user duplicate on (email, TIN) would
+	// otherwise fail the CREATE UNIQUE INDEX. Table-guarded, so a fresh database is a
+	// no-op (AutoMigrate then creates the table + index cleanly). This is the only
+	// pseudo-migration that must precede Auto; once every environment has run it,
+	// delete RescopeRecentlyContactedGlobal and this call.
+	if err := RescopeRecentlyContactedGlobal(db); err != nil {
+		logger.Fatal("rescope recently_contacted global failed", zap.Error(err))
+	}
+	logger.Info("rescope recently_contacted global done")
 
 	logger.Info("running migrations…")
 	if err := Auto(db); err != nil {
@@ -93,6 +106,21 @@ func Run() {
 		logger.Fatal("drop recipients failed", zap.Error(err))
 	}
 	logger.Info("drop recipients done")
+
+	// ── ONE-OFF pseudo-migration (DELETE after running once per env) ──────────
+	// Lifts EXISTING databases onto the renamed template scope ("personal" →
+	// "custom") and converges the seeded system templates onto the current customer-
+	// service outreach set: prunes the removed transactional letters (Assessment
+	// Notice / Payment Confirmation / Tax Clearance Certificate — now owned by the
+	// notification-service), refreshes the survivors in place, and inserts the new
+	// outreach letters. The scope rename always runs (idempotent); the content
+	// convergence only fires when the DB was already seeded — a fresh DB is left to
+	// Seed(). Once every environment has run this, delete RescopeAndRefreshTemplates
+	// and this call.
+	if err := RescopeAndRefreshTemplates(db); err != nil {
+		logger.Fatal("rescope/refresh templates failed", zap.Error(err))
+	}
+	logger.Info("rescope/refresh templates done")
 
 	// Ensure the configured office-id gate exists (idempotent upsert). This is
 	// config-driven, not seed-gated: the allowed-office set must be present in

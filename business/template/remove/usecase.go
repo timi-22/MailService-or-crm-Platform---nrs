@@ -1,7 +1,7 @@
-// Package remove is the "delete template" use-case — the 3 seeded system
-// templates (and any system-scoped template) are permanently undeletable; only
-// user-created (personal) templates can be removed, evicting the read-through
-// cache before the row is deleted.
+// Package remove is the "delete template" use-case — the seeded system
+// templates (and any system-scoped template) are permanently undeletable; shared
+// custom templates can be removed by anyone, evicting the read-through cache
+// before the row is deleted.
 package remove
 
 import (
@@ -20,8 +20,8 @@ func (uc UseCase) Execute(ctx context.Context, in Input) error {
 	if err != nil {
 		return ErrNotFound
 	}
-	// System templates are protected: they can never be deleted, by anyone. Only
-	// user-created (personal) templates are removable.
+	// System templates are protected: they can never be deleted, by anyone. Shared
+	// custom templates are removable by anyone.
 	if t.Scope == "system" {
 		return ErrForbidden
 	}

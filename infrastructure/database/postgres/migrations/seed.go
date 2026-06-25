@@ -12,11 +12,13 @@ import (
 	"gorm.io/gorm"
 )
 
-// Seed inserts the super admin and the three undeletable system templates. Safe to
-// call on every boot — it no-ops once the users table is populated. The three
-// templates are ALL scope="system" (created_by="SYSTEM",
-// no owner): they are the fixed, non-deletable set the product guarantees; every
-// other template is user-created, owned, and deletable (capped per config).
+// Seed inserts the super admin and the undeletable system templates. Safe to
+// call on every boot — it no-ops once the users table is populated. The system
+// templates are ALL scope="system" (created_by="SYSTEM", no owner): they are the
+// fixed, non-deletable set the product guarantees; every other template is
+// custom — shared org-wide, and deletable by anyone (capped per config). The template set is
+// built by systemTemplates() so Seed and the RescopeAndRefreshTemplates
+// pseudo-migration stay byte-identical.
 func Seed(db *gorm.DB) error {
 	var count int64
 	if err := db.Model(&models.User{}).Count(&count).Error; err != nil {
@@ -48,60 +50,19 @@ func Seed(db *gorm.DB) error {
 		return fmt.Errorf("seed super admin: %w", err)
 	}
 
-	// ── The three system templates — fixed, non-deletable, exact mock bodies ──
+	// ── System templates — fixed, non-deletable. Built by systemTemplates() so
+	// this fresh-DB path and the RescopeAndRefreshTemplates pseudo-migration
+	// (existing DBs) insert byte-identical content. ──
 	now := time.Now()
-
-	assessmentBody := `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assessment Notice</title></head><body style="margin:0;padding:0;background:#f0f0f0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f0f0f0;"><tr><td align="center" style="padding:24px 12px;"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border-collapse:collapse;"><tr><td style="height:5px;background:#b91c1c;font-size:0;line-height:0;">&nbsp;</td></tr><tr><td style="padding:20px 32px 16px;background:#ffffff;border-bottom:1px solid #e5e7eb;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-family:Arial,Helvetica,sans-serif;"><p style="margin:0;font-size:15px;font-weight:700;color:#b91c1c;letter-spacing:0.04em;text-transform:uppercase;">Nigeria Revenue Service</p><p style="margin:3px 0 0;font-size:11px;color:#6b7280;">Office of the Executive Chairman</p></td><td style="text-align:right;vertical-align:middle;white-space:nowrap;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#9ca3af;">Date: @today</td></tr></table></td></tr><tr><td style="padding:32px 32px 8px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#374151;line-height:1.7;"><p style="margin:0 0 16px;">Dear <strong>@1stparam</strong>,</p><p style="margin:0 0 16px;">This is formal notification of your assessment for the period of <strong>@5thparam</strong>. Your taxpayer ID is <strong>@2ndparam</strong>.</p></td></tr><tr><td style="padding:0 32px 16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:16px 20px;background:#fef2f2;border-left:4px solid #b91c1c;font-family:Arial,Helvetica,sans-serif;"><p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#991b1b;">Assessment Details</p><p style="margin:0;font-size:13px;color:#374151;">Please report to <strong>@3rdparam</strong> by <strong>@today+14</strong>.</p></td></tr></table></td></tr><tr><td style="padding:0 32px 8px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#374151;line-height:1.7;"><p style="margin:0 0 16px;">Your registered address: <strong>@4thparam</strong>.</p></td></tr><tr><td style="padding:0 32px 28px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#374151;line-height:1.6;"><p style="margin:0 0 4px;">Yours faithfully,</p><p style="margin:0;font-size:14px;font-weight:700;color:#111827;">Nigeria Revenue Service</p></td></tr><tr><td style="padding:14px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#9ca3af;text-align:center;line-height:1.5;">This is an official communication. Do not reply to this email.</td></tr><tr><td style="height:3px;background:#b91c1c;font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr></table></body></html>`
-
-	paymentBody := `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment Confirmation</title></head><body style="margin:0;padding:0;background:#f0f0f0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f0f0f0;"><tr><td align="center" style="padding:24px 12px;"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border-collapse:collapse;"><tr><td style="height:5px;background:#b91c1c;font-size:0;line-height:0;">&nbsp;</td></tr><tr><td style="padding:20px 32px 16px;background:#ffffff;border-bottom:1px solid #e5e7eb;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-family:Arial,Helvetica,sans-serif;"><p style="margin:0;font-size:15px;font-weight:700;color:#b91c1c;letter-spacing:0.04em;text-transform:uppercase;">Nigeria Revenue Service</p><p style="margin:3px 0 0;font-size:11px;color:#6b7280;">Office of the Executive Chairman</p></td><td style="text-align:right;vertical-align:middle;white-space:nowrap;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#9ca3af;">Date: @today</td></tr></table></td></tr><tr><td style="padding:32px 32px 8px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#374151;line-height:1.7;"><p style="margin:0 0 8px;">Hello, <strong>@1stparam</strong></p><p style="margin:0 0 20px;color:#4b5563;">We have successfully received and processed your payment.</p></td></tr><tr><td style="padding:0 32px 24px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f9fafb;"><tr><td style="padding:20px 24px;font-family:Arial,Helvetica,sans-serif;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:7px 0;font-size:12px;color:#6b7280;border-bottom:1px solid #eeeeee;">Taxpayer ID</td><td style="padding:7px 0;font-size:13px;font-weight:700;color:#111827;text-align:right;border-bottom:1px solid #eeeeee;">@2ndparam</td></tr><tr><td style="padding:7px 0;font-size:12px;color:#6b7280;border-bottom:1px solid #eeeeee;">Tax Office</td><td style="padding:7px 0;font-size:13px;font-weight:700;color:#111827;text-align:right;border-bottom:1px solid #eeeeee;">@3rdparam</td></tr><tr><td style="padding:7px 0;font-size:12px;color:#6b7280;border-bottom:1px solid #eeeeee;">Date</td><td style="padding:7px 0;font-size:13px;font-weight:700;color:#111827;text-align:right;border-bottom:1px solid #eeeeee;">@today</td></tr><tr><td style="padding:7px 0;font-size:12px;color:#6b7280;">Assessment Period</td><td style="padding:7px 0;font-size:13px;font-weight:700;color:#111827;text-align:right;">@5thparam</td></tr></table></td></tr></table></td></tr><tr><td style="padding:0 32px 28px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#374151;line-height:1.6;"><p style="margin:0 0 4px;">Yours faithfully,</p><p style="margin:0;font-size:14px;font-weight:700;color:#111827;">Nigeria Revenue Service</p></td></tr><tr><td style="padding:14px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#9ca3af;text-align:center;line-height:1.5;">This is an automated payment receipt. Please retain for your records.</td></tr><tr><td style="height:3px;background:#b91c1c;font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr></table></body></html>`
-
-	welcomeBody := `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Welcome</title></head><body style="margin:0;padding:0;background:#f0f0f0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f0f0f0;"><tr><td align="center" style="padding:24px 12px;"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border-collapse:collapse;"><tr><td style="height:5px;background:#b91c1c;font-size:0;line-height:0;">&nbsp;</td></tr><tr><td style="padding:20px 32px 16px;background:#ffffff;border-bottom:1px solid #e5e7eb;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-family:Arial,Helvetica,sans-serif;"><p style="margin:0;font-size:15px;font-weight:700;color:#b91c1c;letter-spacing:0.04em;text-transform:uppercase;">Nigeria Revenue Service</p><p style="margin:3px 0 0;font-size:11px;color:#6b7280;">Office of the Executive Chairman</p></td><td style="text-align:right;vertical-align:middle;white-space:nowrap;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#9ca3af;">Date: @today</td></tr></table></td></tr><tr><td style="padding:32px 32px 8px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#374151;line-height:1.7;"><p style="margin:0 0 16px;">Dear <strong>@1stparam</strong>,</p><p style="margin:0 0 16px;">Your taxpayer ID is <strong>@2ndparam</strong> and your registered tax office is <strong>@3rdparam</strong>.</p><p style="margin:0 0 16px;">Welcome to the Nigeria Revenue Service portal. Your account is now active.</p></td></tr><tr><td style="padding:0 32px 28px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#374151;line-height:1.6;"><p style="margin:0 0 4px;">Yours faithfully,</p><p style="margin:0;font-size:14px;font-weight:700;color:#111827;">Nigeria Revenue Service</p></td></tr><tr><td style="padding:14px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#9ca3af;text-align:center;line-height:1.5;">This is an official communication from the Nigeria Revenue Service. Do not reply to this email.</td></tr><tr><td style="height:3px;background:#b91c1c;font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr></table></body></html>`
-
-	templates := []models.EmailTemplate{
-		{
-			BaseModel:  models.BaseModel{ID: uuid.New().String(), CreatedAt: now.Add(-90 * 24 * time.Hour), UpdatedAt: now.Add(-10 * 24 * time.Hour)},
-			Name:       "Assessment Notice",
-			Subject:    "Assessment Notice - @1stparam (ID: @2ndparam)",
-			Scope:      "system",
-			CreatedBy:  "SYSTEM",
-			Body:       assessmentBody,
-			Tags:       models.StringSlice{"assessment", "official", "notice"},
-			UsageCount: 0,
-		},
-		{
-			BaseModel:  models.BaseModel{ID: uuid.New().String(), CreatedAt: now.Add(-60 * 24 * time.Hour), UpdatedAt: now.Add(-5 * 24 * time.Hour)},
-			Name:       "Payment Confirmation",
-			Subject:    "Payment Confirmation - @1stparam | @today",
-			Scope:      "system",
-			CreatedBy:  "SYSTEM",
-			Body:       paymentBody,
-			Tags:       models.StringSlice{"payment", "confirmation", "receipt"},
-			UsageCount: 0,
-		},
-		{
-			BaseModel:  models.BaseModel{ID: uuid.New().String(), CreatedAt: now.Add(-7 * 24 * time.Hour), UpdatedAt: now.Add(-1 * 24 * time.Hour)},
-			Name:       "Welcome",
-			Subject:    "Welcome - @1stparam",
-			Scope:      "system",
-			CreatedBy:  "SYSTEM",
-			Body:       welcomeBody,
-			Tags:       models.StringSlice{"welcome", "onboarding"},
-			UsageCount: 0,
-		},
-	}
-	for i := range templates {
-		if err := db.Create(&templates[i]).Error; err != nil {
-			return fmt.Errorf("seed template %q: %w", templates[i].Name, err)
+	tpls := systemTemplates(now)
+	for i := range tpls {
+		if err := db.Create(&tpls[i]).Error; err != nil {
+			return fmt.Errorf("seed template %q: %w", tpls[i].Name, err)
 		}
 	}
 
 	// ── Mini-CRM seed: contacts, tickets, timeline ────────────────────────────
 	if err := seedCRM(db, admin, now); err != nil {
-		return err
-	}
-
-	// ── Multi-channel system templates (SMS text + RCS rich card) ─────────────
-	if err := seedChannelTemplates(db, now); err != nil {
 		return err
 	}
 
@@ -265,28 +226,112 @@ func seedCRM(db *gorm.DB, admin *models.User, now time.Time) error {
 	return nil
 }
 
-// seedChannelTemplates adds two non-email system templates so the multi-channel
-// composer has ready content: a plain-text SMS reminder and a structured RCS rich
-// card. They are scope="system" but channel-scoped, so the existing email template
-// list (filtered to channel="email") is unchanged.
-func seedChannelTemplates(db *gorm.DB, now time.Time) error {
-	smsTpl := models.EmailTemplate{
+// wrap renders one inner HTML fragment inside the shared NRS letterhead: a red
+// rule, the service name header, the body block, and a "do not reply" footer.
+// There is NO date anywhere in the chrome — the templates are date-free so a send
+// never advertises a stale date. Kept deliberately simple (a single 600px table).
+func wrap(inner string) string {
+	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#f0f0f0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f0f0f0;"><tr><td align="center" style="padding:24px 12px;"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border-collapse:collapse;"><tr><td style="height:5px;background:#b91c1c;font-size:0;line-height:0;">&nbsp;</td></tr><tr><td style="padding:20px 32px 16px;background:#ffffff;border-bottom:1px solid #e5e7eb;font-family:Arial,Helvetica,sans-serif;"><p style="margin:0;font-size:15px;font-weight:700;color:#b91c1c;letter-spacing:0.04em;text-transform:uppercase;">Nigeria Revenue Service</p><p style="margin:3px 0 0;font-size:11px;color:#6b7280;">Office of the Executive Chairman</p></td></tr><tr><td style="padding:28px 32px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#374151;line-height:1.7;">` + inner + `</td></tr><tr><td style="padding:14px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#9ca3af;text-align:center;line-height:1.5;">This is an official communication from the Nigeria Revenue Service. Do not reply to this email.</td></tr><tr><td style="height:3px;background:#b91c1c;font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr></table></body></html>`
+}
+
+// signTaxController is the shared sign-off that resolves to the recipient's tax
+// controller (@controller). signService signs in the service's name. Both keep the
+// letters consistent without repeating markup.
+const (
+	signTaxController = `<p style="margin:24px 0 4px;">Yours faithfully,</p><p style="margin:0;font-weight:700;color:#111827;">@controller</p><p style="margin:2px 0 0;font-size:12px;color:#6b7280;">Tax Controller</p>`
+	signService       = `<p style="margin:24px 0 4px;">Yours faithfully,</p><p style="margin:0;font-weight:700;color:#111827;">Nigeria Revenue Service</p>`
+)
+
+// Inner bodies for the six email letters. These are CUSTOMER-SERVICE outreach
+// letters — reminders, greetings, and announcements. Transactional notices
+// (assessment raised / payment received / clearance ready) are intentionally NOT
+// here; the notification-service owns those. Each named token (@name … @controller)
+// appears at most once across that template's subject+body, and no template carries a
+// date token.
+const (
+	welcomeInner = `<p style="margin:0 0 16px;">Dear <strong>@name</strong>,</p>` +
+		`<p style="margin:0 0 16px;">Welcome to the Nigeria Revenue Service. Your taxpayer account is now active.</p>` +
+		`<p style="margin:0 0 16px;">For your records: your Tax ID is <strong>@taxid</strong>, your tax office is <strong>@office</strong> in <strong>@state</strong> State, and your registered email is <strong>@email</strong>.</p>` +
+		`<p style="margin:0 0 16px;">You can now file returns and make payments through the NRS portal.</p>` +
+		signService
+
+	enquiryInner = `<p style="margin:0 0 16px;">Dear <strong>@name</strong>,</p>` +
+		`<p style="margin:0 0 16px;">Thank you for contacting the Nigeria Revenue Service. We confirm that your enquiry has been received and logged with our <strong>@office</strong> office.</p>` +
+		`<p style="margin:0 0 16px;">A member of our team will respond to you shortly. There is no need to send a repeat enquiry.</p>` +
+		signTaxController
+
+	citReminderInner = `<p style="margin:0 0 16px;">Dear <strong>@name</strong>,</p>` +
+		`<p style="margin:0 0 16px;">This is a friendly reminder that your Companies Income Tax (CIT) return for the current year of assessment is due for filing.</p>` +
+		`<p style="margin:0 0 16px;">Kindly file your return and settle any liability through the NRS portal before your due date to avoid late-filing penalties. Your exact due date is shown on your portal dashboard.</p>` +
+		`<p style="margin:0 0 16px;">For assistance, please contact your <strong>@office</strong> tax office.</p>` +
+		signTaxController
+
+	christmasInner = `<p style="margin:0 0 16px;">Dear <strong>@name</strong>,</p>` +
+		`<p style="margin:0 0 16px;">As the year draws to a close, the Nigeria Revenue Service thanks you for your support and continued tax compliance throughout the year.</p>` +
+		`<p style="margin:0 0 16px;">We wish you and your loved ones a Merry Christmas and a prosperous, fulfilling New Year.</p>` +
+		signService
+
+	taxLawInner = `<p style="margin:0 0 16px;">Dear <strong>@name</strong>,</p>` +
+		`<p style="margin:0 0 16px;">We wish to inform you of recent changes to Nigeria's tax laws that may affect how you file and pay your taxes.</p>` +
+		`<p style="margin:0 0 16px;">A summary of the changes and what they mean for you is available on the NRS portal. We encourage you to review it and update your records accordingly.</p>` +
+		`<p style="margin:0 0 16px;">If you have any questions, please reach out to your <strong>@office</strong> tax office.</p>` +
+		signTaxController
+
+	newSystemInner = `<p style="margin:0 0 16px;">Dear <strong>@name</strong>,</p>` +
+		`<p style="margin:0 0 16px;">We are pleased to introduce a new taxpayer-facing system that makes it easier to file returns, make payments, and track your tax records online.</p>` +
+		`<p style="margin:0 0 16px;">Your account has already been set up using Tax ID <strong>@taxid</strong> and your registered email <strong>@email</strong>. Simply visit the NRS portal to get started.</p>` +
+		`<p style="margin:0 0 16px;">We look forward to serving you better.</p>` +
+		signService
+)
+
+// systemTemplates builds the full set of seeded system templates: six HTML email
+// letters plus one SMS reminder and one RCS welcome card. These are CUSTOMER-SERVICE
+// outreach pieces (welcome, enquiry ack, CIT filing reminder, tax-law update, new-
+// system announcement, season's greetings) — transactional notices live in the
+// notification-service, not here. All are scope="system" / created_by="SYSTEM" (no
+// owner) — the fixed, non-deletable set the product guarantees. Reused by both Seed
+// (fresh DB) and the RescopeAndRefreshTemplates pseudo-migration (existing DBs) so the
+// two paths can never drift. The CreatedAt offsets are now-relative purely so the list
+// view shows a believable spread.
+func systemTemplates(now time.Time) []models.EmailTemplate {
+	email := func(name, subject, inner string, created, updated time.Duration, tags ...string) models.EmailTemplate {
+		return models.EmailTemplate{
+			BaseModel:  models.BaseModel{ID: uuid.New().String(), CreatedAt: now.Add(created), UpdatedAt: now.Add(updated)},
+			Name:       name,
+			Subject:    subject,
+			Scope:      "system",
+			Channel:    domain.ChannelEmail.String(),
+			CreatedBy:  "SYSTEM",
+			Body:       wrap(inner),
+			Tags:       models.StringSlice(tags),
+			UsageCount: 0,
+		}
+	}
+
+	out := []models.EmailTemplate{
+		email("Welcome", "Welcome to the Nigeria Revenue Service", welcomeInner, -90*24*time.Hour, -10*24*time.Hour, "welcome", "onboarding"),
+		email("Enquiry Acknowledgement", "We have received your enquiry — Tax ID @taxid", enquiryInner, -60*24*time.Hour, -5*24*time.Hour, "enquiry", "support"),
+		email("CIT Filing Reminder", "Reminder: your Companies Income Tax return is due — Tax ID @taxid", citReminderInner, -45*24*time.Hour, -4*24*time.Hour, "reminder", "cit", "filing"),
+		email("Tax Law Update", "Important update: changes to Nigeria's tax laws", taxLawInner, -30*24*time.Hour, -3*24*time.Hour, "update", "tax-law"),
+		email("New System Announcement", "Introducing a new way to manage your taxes", newSystemInner, -21*24*time.Hour, -2*24*time.Hour, "announcement", "portal"),
+		email("Season's Greetings", "Season's Greetings from the Nigeria Revenue Service", christmasInner, -7*24*time.Hour, -1*24*time.Hour, "greetings", "festive"),
+	}
+
+	// SMS reminder — plain text, no subject. Tokens @name, @taxid only.
+	out = append(out, models.EmailTemplate{
 		BaseModel: models.BaseModel{ID: uuid.New().String(), CreatedAt: now.Add(-20 * 24 * time.Hour), UpdatedAt: now.Add(-3 * 24 * time.Hour)},
 		Name:      "Payment Reminder (SMS)",
 		Subject:   "", // SMS has no subject
 		Scope:     "system",
 		Channel:   domain.ChannelSMS.String(),
 		CreatedBy: "SYSTEM",
-		Body:      "NRS: Dear @1stparam, your tax payment for @5thparam is due. TIN @2ndparam. Pay at any approved bank or via the NRS portal. Do not reply.",
+		Body:      "NRS: Dear @name, our records show an outstanding tax payment on Tax ID @taxid. Kindly pay at any approved bank or through the NRS portal. Do not reply.",
 		Tags:      models.StringSlice{"reminder", "sms"},
-	}
-	if err := db.Create(&smsTpl).Error; err != nil {
-		return fmt.Errorf("seed sms template: %w", err)
-	}
+	})
 
-	// Build the RCS template through the mapper so the typed rich card is marshalled
-	// into rcs_body exactly as the runtime would persist it.
-	rcsTpl := mappers.TemplateToPersistence(domain.EmailTemplate{
+	// RCS welcome rich card — built through the mapper so the typed card marshals
+	// into rcs_body exactly as the runtime persists it.
+	out = append(out, mappers.TemplateToPersistence(domain.EmailTemplate{
 		BaseModel: domain.BaseModel{ID: uuid.New().String(), CreatedAt: now.Add(-14 * 24 * time.Hour), UpdatedAt: now.Add(-2 * 24 * time.Hour)},
 		Name:      "Welcome (RCS Rich Card)",
 		Scope:     "system",
@@ -297,7 +342,7 @@ func seedChannelTemplates(db *gorm.DB, now time.Time) error {
 			ContentType: domain.RCSRichCard,
 			RichCard: &domain.RCSCard{
 				Title:       "Welcome to the Nigeria Revenue Service",
-				Description: "Hello @1stparam, your taxpayer profile (TIN @2ndparam) is now active. Manage filings and payments from the NRS portal.",
+				Description: "Hello @name, your taxpayer profile (TIN @taxid) is now active. Manage filings and payments from the NRS portal.",
 				Media:       &domain.RCSMedia{URL: "https://nrs.gov.ng/assets/rcs-welcome.png", Height: domain.RCSMediaTall, AltText: "NRS welcome banner"},
 				Suggestions: []domain.RCSSuggestion{
 					{Type: domain.RCSSuggestionAction, Text: "Open Portal", PostbackData: "open_portal", Action: &domain.RCSAction{Kind: domain.RCSActionOpenURL, URL: "https://portal.nrs.gov.ng", Label: "Open Portal"}},
@@ -306,10 +351,7 @@ func seedChannelTemplates(db *gorm.DB, now time.Time) error {
 				},
 			},
 		},
-	})
-	if err := db.Create(&rcsTpl).Error; err != nil {
-		return fmt.Errorf("seed rcs template: %w", err)
-	}
+	}))
 
-	return nil
+	return out
 }

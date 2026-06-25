@@ -36,7 +36,7 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 	if in.Body != "" {
 		t.Body = in.Body
 	}
-	if in.Scope == "personal" || in.Scope == "system" {
+	if in.Scope == "custom" || in.Scope == "system" {
 		t.Scope = in.Scope
 	}
 	if in.Tags != nil {

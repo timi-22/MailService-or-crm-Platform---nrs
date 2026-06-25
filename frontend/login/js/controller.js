@@ -1,4 +1,4 @@
-/* login/js/controller.js — MailService */
+/* login/js/controller.js — E-mailing Client */
 'use strict';
 
 const LoginController = (() => {

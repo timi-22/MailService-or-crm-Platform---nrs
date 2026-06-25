@@ -1,5 +1,5 @@
 /* ============================================================
-   past-emails/js/models.js — MailService
+   past-emails/js/models.js — E-mailing Client
    Data layer: fetches past email logs from API.
    All API calls use AuthManager (Bearer token + auto-refresh).
    ============================================================ */
@@ -203,7 +203,7 @@ const PastEmailsModel = (() => {
         const url  = URL.createObjectURL(blob);
         const a    = document.createElement('a');
         a.href     = url;
-        a.download = `mailservice-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `nrs-email-logs-${new Date().toISOString().slice(0, 10)}.csv`;
         a.click();
         URL.revokeObjectURL(url);
     }

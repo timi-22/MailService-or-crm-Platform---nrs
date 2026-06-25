@@ -1,5 +1,5 @@
 /* ============================================================
-   tickets/js/view.js  —  MailService Support Desk
+   tickets/js/view.js  —  E-mailing Client Support Desk
    Pure DOM rendering.
    ============================================================ */
 'use strict';
@@ -52,6 +52,7 @@ const TicketsView = (() => {
         <div class="ms-container tk-wrap">
             <header class="tk-page-head">
                 <div>
+                    <span class="tk-eyebrow">E-mailing Client</span>
                     <h1 class="tk-page-title">Support Tickets</h1>
                     <p class="tk-page-sub">Track, triage and resolve taxpayer enquiries.</p>
                 </div>

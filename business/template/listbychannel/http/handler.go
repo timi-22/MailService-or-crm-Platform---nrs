@@ -16,7 +16,6 @@ import (
 func Handler(uc listbychannel.UseCase) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		out, err := uc.Execute(c.UserContext(), listbychannel.Input{
-			UserID:  utils.GetUserID(c),
 			Scope:   c.Query("scope", "all"),
 			Channel: c.Query("channel", "email"),
 		})

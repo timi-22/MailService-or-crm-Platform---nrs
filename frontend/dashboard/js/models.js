@@ -1,4 +1,4 @@
-/* dashboard/js/models.js — MailService Dashboard Data Layer (summary-only) */
+/* dashboard/js/models.js — E-mailing Client Dashboard Data Layer (summary-only) */
 'use strict';
 
 const DashboardModel = (() => {

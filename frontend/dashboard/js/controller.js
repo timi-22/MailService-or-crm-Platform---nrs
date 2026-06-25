@@ -1,4 +1,4 @@
-/* dashboard/js/controller.js — MailService Dashboard Controller (summary-only) */
+/* dashboard/js/controller.js — E-mailing Client Dashboard Controller (summary-only) */
 'use strict';
 
 const DashboardController = (() => {

@@ -1,4 +1,4 @@
-/* email-deliverability/js/models.js — MailService */
+/* email-deliverability/js/models.js — E-mailing Client */
 'use strict';
 
 const EmailDeliverabilityModel = (() => {

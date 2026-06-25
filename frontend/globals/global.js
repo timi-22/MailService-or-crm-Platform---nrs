@@ -1,5 +1,5 @@
 /* ============================================================
-   global.js  —  MailService
+   global.js  —  E-mailing Client
    ThemeManager  +  ToastManager
    Both initialised on DOMContentLoaded and exposed on window.
    ============================================================ */

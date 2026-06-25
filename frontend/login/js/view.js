@@ -1,17 +1,29 @@
-/* login/js/view.js — MailService */
+/* login/js/view.js — E-mailing Client */
 'use strict';
 
 const LoginView = (() => {
 
     function _mount() { return document.getElementById('app'); }
 
+    // Workspace app icons — line-style SVGs, consistent with the in-app nav (no emoji).
+    const ICN = {
+        grid:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>`,
+        send:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`,
+        templates: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>`,
+        users:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+        inbox:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>`,
+        history:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><polyline points="12 7 12 12 15 13"/></svg>`,
+    };
+
+    // "What's inside" — the breadth of the workspace, not just mail: an e-mailing
+    // client plus a mini-CRM (contacts + tickets).
     const APPS = [
-        { icon: '📊', name: 'Dashboard',        desc: 'Metrics & activity overview' },
-        { icon: '✉️',  name: 'Send Email',       desc: 'Compose & dispatch mail' },
-        { icon: '📂', name: 'Past Emails',       desc: 'Logs & delivery history' },
-        { icon: '📋', name: 'Saved Templates',   desc: 'Reusable email templates' },
-        { icon: '📧', name: 'Email Addresses',   desc: 'Manage sender accounts' },
-        { icon: '👤', name: 'Profile',           desc: 'Account & settings' },
+        { icon: ICN.grid,      name: 'Dashboard',       desc: 'Metrics & activity at a glance' },
+        { icon: ICN.send,      name: 'Send Email',      desc: 'Compose & dispatch in bulk' },
+        { icon: ICN.templates, name: 'Saved Templates', desc: 'Reusable letters & messages' },
+        { icon: ICN.users,     name: 'Contacts',        desc: 'Your taxpayer address book' },
+        { icon: ICN.inbox,     name: 'Tickets',         desc: 'Track support requests' },
+        { icon: ICN.history,   name: 'Past Emails',     desc: 'Delivery logs & history' },
     ];
 
     const I = {
@@ -46,13 +58,13 @@ const LoginView = (() => {
                          onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
                     <div class="login-hero__logo-fallback">NRS</div>
                     <div class="login-hero__sep"></div>
-                    <span class="login-hero__wordmark">Mail<em>Service</em></span>
+                    <span class="login-hero__wordmark">E-mailing<em> Client</em></span>
                 </div>
 
                 <div class="login-hero__mid">
-                    <p class="login-hero__eyebrow">Internal Mail Platform</p>
-                    <h2 class="login-hero__headline">Secure<br><span>Mail</span><br>Management</h2>
-                    <p class="login-hero__sub">Administrative access only.</p>
+                    <p class="login-hero__eyebrow">Customer Service Workspace</p>
+                    <h2 class="login-hero__headline">Taxpayer<br><span>communications</span><br>&amp; support</h2>
+                    <p class="login-hero__sub">Bulk email, SMS &amp; RCS — plus a built-in contact &amp; ticket book.</p>
                 </div>
 
                 <div class="login-hero__apps">
@@ -63,7 +75,7 @@ const LoginView = (() => {
                 <div class="login-hero__bot">
                     <div class="login-hero__badge">
                         ${I.shield}
-                        <span>Secured </span>
+                        <span>Authorised access only</span>
                     </div>
                 </div>
             </div>
@@ -74,9 +86,9 @@ const LoginView = (() => {
                     ${I.sun}${I.moon}
                 </button>
                 <div class="login-box">
-                    <p class="login-eyebrow">MailService</p>
+                    <p class="login-eyebrow">E-mailing Client</p>
                     <h1 class="login-title">Sign in</h1>
-                    <p class="login-sub">Administrative access. Use your organisation SSO credentials.</p>
+                    <p class="login-sub">For NRS customer-service officers. Continue with your single sign-on.</p>
                     <div class="login-rule"></div>
                     ${errorMsg ? `
                     <div class="login-error" role="alert">

@@ -1,5 +1,5 @@
 /* ============================================================
-   recently-contacted/js/controller.js — MailService
+   recently-contacted/js/controller.js — E-mailing Client
    Self-contained MVC for the Recently Contacted view.
 
    Reads GET /api/v1/recently-contacted (office-scoped on the
@@ -50,7 +50,7 @@ const RecentlyContactedController = (() => {
         document.getElementById('app').innerHTML = `
         <div class="rc-page-header">
           <div class="ms-container">
-            <span class="rc-eyebrow">MailService</span>
+            <span class="rc-eyebrow">E-mailing Client</span>
             <h1>Recently Contacted</h1>
             <p>Recipients you've messaged, most recent first — scoped to your offices</p>
           </div>

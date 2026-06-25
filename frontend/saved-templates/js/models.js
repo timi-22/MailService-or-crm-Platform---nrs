@@ -1,5 +1,5 @@
 /* ============================================================
-   saved-templates/js/models.js  —  MailService
+   saved-templates/js/models.js  —  E-mailing Client
    Data layer: fetches templates + merge fields from API.
    All API calls use AuthManager (Bearer token + auto-refresh).
    ============================================================ */
@@ -72,9 +72,9 @@ const TemplatesModel = (() => {
         return _send(`/api/v1/templates/${id}/elevate`, 'POST', {});
     }
 
-    async function fetchPreviewSampleData(dateFormat = '02 Jan 2006') {
+    async function fetchPreviewSampleData() {
         try {
-            const data = await _send('/api/v1/templates/preview', 'POST', { date_format: dateFormat });
+            const data = await _send('/api/v1/templates/preview', 'POST', {});
             return data.sample_data || {};
         } catch {
             return {};

@@ -1,5 +1,5 @@
 /* ============================================================
-   tickets/js/controller.js  —  MailService Support Desk
+   tickets/js/controller.js  —  E-mailing Client Support Desk
    Wires TicketsModel ↔ TicketsView.
    ============================================================ */
 'use strict';

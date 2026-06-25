@@ -5,7 +5,7 @@ package models
 // already denormalised onto the cache row (joined from firs_idm at sync time), so
 // this carries them without any lookup. Email/Name/TIN are the merge fields the send
 // path needs; the rest are display context for the recipient preview and the named
-// send-variables (@office, @state, @controller …).
+// send-variables (@name … @controller).
 type Taxpayer struct {
 	TaxpayerID string `json:"taxpayer_id"`
 	TIN        string `json:"tin"`

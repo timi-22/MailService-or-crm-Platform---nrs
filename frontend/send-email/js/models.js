@@ -1,5 +1,5 @@
 /* ============================================================
-   send-email/js/models.js  —  MailService
+   send-email/js/models.js  —  E-mailing Client
    State · API · Recipients (taxpayers) · Attachment · Variables
    All API calls use AuthManager (Bearer token + auto-refresh).
    ============================================================ */
@@ -16,15 +16,17 @@ const NRS_LOGO_URL =
     (window.location && window.location.origin ? window.location.origin : '') +
     '/static/globals/assets/nrs-logo.png';
 
-// Client-side mirror of backend mergevars.Apply — @token → taxpayer field. Keys map to
-// the models.Taxpayer JSON keys. Kept in lock-step with business/_cores/mergevars.
+// Client-side mirror of backend mergevars.Apply — named @token → taxpayer field. Each
+// key is named after the taxpayer field it fills and kept in lock-step with
+// business/_cores/mergevars (List): @name, @taxid, @office, @state, @address, @email,
+// @controller.
 const TAXPAYER_VARS = [
     ['@name',       t => t.name        || ''],
     ['@taxid',      t => t.taxpayer_id || ''],
-    ['@email',      t => t.email       || ''],
-    ['@address',    t => t.address     || ''],
     ['@office',     t => t.office_name || ''],
     ['@state',      t => t.state_name  || ''],
+    ['@address',    t => t.address     || ''],
+    ['@email',      t => t.email       || ''],
     ['@controller', t => t.tc_name     || ''],
 ];
 

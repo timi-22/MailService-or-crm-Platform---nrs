@@ -1,5 +1,5 @@
 /* ============================================================
-   authnav/js/models.js  —  MailService authnav data layer
+   authnav/js/models.js  —  E-mailing Client authnav data layer
    ============================================================ */
 'use strict';
 

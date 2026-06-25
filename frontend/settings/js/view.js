@@ -1,5 +1,5 @@
 /* ============================================================
-   settings/js/view.js  —  MailService channel & provider settings
+   settings/js/view.js  —  E-mailing Client channel & provider settings
    Pure DOM rendering: status cards with Configured / Not configured.
    ============================================================ */
 'use strict';

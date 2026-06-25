@@ -6,10 +6,10 @@ import "time"
 // are byte-identical to the original persistence model so the wire contract the
 // frontend binds to is unchanged.
 //
-// scope is strictly "system" or "personal":
-//   - system   → created_by="SYSTEM", user_id="" — visible to everyone, editable
+// scope is strictly "system" or "custom":
+//   - system → created_by="SYSTEM", user_id="" — visible to everyone, editable
 //     only by super admins.
-//   - personal → created_by=user's name, user_id=owner uuid — visible only to
+//   - custom → created_by=user's name, user_id=owner uuid — visible only to
 //     that user.
 type EmailTemplate struct {
 	BaseModel

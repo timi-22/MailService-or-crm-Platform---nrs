@@ -77,6 +77,24 @@ type ConsultantRepo interface {
 	Touch(ctx context.Context, id string, at time.Time) error
 }
 
+// DirectoryQuery filters the unified contacts directory (taxpayer_details ∪
+// consultants). All set fields are AND-combined; Type narrows to one source.
+type DirectoryQuery struct {
+	Search    string // name / email / tin substring (case-insensitive)
+	Type      string // "" = both sources, or "taxpayer" | "consultant"
+	Status    string
+	State     string
+	TaxOffice string
+	Page      int
+	Limit     int
+}
+
+// DirectoryRepo is the READ port for the unified contacts directory — the synced
+// taxpayer roll plus the curated consultant table, projected into DirectoryEntry.
+type DirectoryRepo interface {
+	List(ctx context.Context, q DirectoryQuery) ([]models.DirectoryEntry, int64, error)
+}
+
 // NoteRepo is the persistence port for contact notes.
 type NoteRepo interface {
 	Create(ctx context.Context, n *models.Note) error

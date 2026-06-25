@@ -3,10 +3,9 @@ package listbychannel
 import "email-service-app/business/_cores/models"
 
 // Input is the by-channel list request boundary — plain fields, no JSON tags.
-// The HTTP transport resolves the caller's user id (from the auth locals) and the
-// ?scope / ?channel query params into this struct.
+// The HTTP transport resolves the ?scope / ?channel query params into this struct.
+// Custom templates are shared org-wide, so listing is no longer user-scoped.
 type Input struct {
-	UserID  string
 	Scope   string
 	Channel string
 }

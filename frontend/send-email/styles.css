@@ -1,5 +1,5 @@
 /* ============================================================
-   send-email/styles.css — MailService
+   send-email/styles.css — E-mailing Client
    Government editorial · Dashboard-aligned
    DM Sans + DM Mono · Radial mesh · Metric-card patterns
    ============================================================ */
@@ -13,29 +13,10 @@ body { font-family: 'DM Sans', sans-serif; }
 /* ── Page shell ──────────────────────────────────────────────── */
 #app {
     min-height: calc(100vh - var(--nav-height));
-    background: var(--bg-primary);
     position: relative;
 }
 
-/* Ambient radial mesh — exact dashboard formula */
-#app::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background:
-        radial-gradient(ellipse 70% 50% at 15% 0%,  rgba(185,28,28,0.055) 0%, transparent 65%),
-        radial-gradient(ellipse 50% 40% at 85% 100%, rgba(185,28,28,0.035) 0%, transparent 60%),
-        radial-gradient(ellipse 40% 60% at 50% 50%,  rgba(120,10,10,0.018) 0%, transparent 80%);
-    transition: background 0.4s;
-}
-[data-theme="dark"] #app::before {
-    background:
-        radial-gradient(ellipse 70% 50% at 15% 0%,  rgba(220,38,38,0.09) 0%, transparent 65%),
-        radial-gradient(ellipse 50% 40% at 85% 100%, rgba(185,28,28,0.06) 0%, transparent 60%),
-        radial-gradient(ellipse 40% 60% at 50% 50%,  rgba(120,10,10,0.04) 0%, transparent 80%);
-}
+/* Ambient background mesh now lives globally (globals/global.css → body::before). */
 
 /* ── Steps bar ───────────────────────────────────────────────── */
 .se-steps-bar {
@@ -124,7 +105,7 @@ body { font-family: 'DM Sans', sans-serif; }
     border-bottom: 1px solid var(--border-color);
 }
 .se-panel__head::before {
-    content: 'MailService';
+    content: 'E-mailing Client';
     display: block;
     font-size: 0.62rem;
     font-weight: 600;
@@ -467,7 +448,7 @@ body { font-family: 'DM Sans', sans-serif; }
     text-transform: uppercase; letter-spacing: 0.06em;
 }
 .se-tpl-item__scope--system   { background: rgba(185,28,28,0.08); color: #b91c1c; }
-.se-tpl-item__scope--personal { background: rgba(37,99,235,0.08);  color: #2563eb; }
+.se-tpl-item__scope--custom { background: rgba(37,99,235,0.08);  color: #2563eb; }
 .se-tpl-item__subject { font-size: 0.7rem; color: var(--text-muted); font-family: 'DM Mono', monospace; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Compose layout */

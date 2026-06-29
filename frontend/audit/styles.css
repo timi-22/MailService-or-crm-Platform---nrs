@@ -1,0 +1,91 @@
+/* ============================================================
+   audit/styles.css  —  NRS Campaign Tool audit log page
+   Builds on global.css component library. Page-specific only.
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300..700&family=DM+Mono:wght@400;500&display=swap');
+
+:root { --audit-font: 'DM Sans', sans-serif; --audit-mono: 'DM Mono', monospace; }
+body { font-family: var(--audit-font); }
+
+/* ── Page entrance ──────────────────────────────────────────────────── */
+.ms-page-head   { animation: msFadeUp 0.35s ease both; }
+.audit-toolbar  { animation: msFadeUp 0.35s ease 0.06s both; }
+.audit-body     { animation: msFadeUp 0.35s ease 0.12s both; }
+
+/* ── Toolbar layout ─────────────────────────────────────────────────── */
+.audit-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    flex-wrap: wrap;
+    margin-bottom: var(--sp-4);
+}
+.audit-toolbar .ms-input {
+    width: auto;
+    min-width: 11rem;
+    flex: 1 1 11rem;
+    max-width: 18rem;
+}
+/* Phones: the filter inputs fill the row, one per line, for easy tapping. */
+@media (max-width: 560px) {
+    .audit-toolbar .ms-input { flex-basis: 100%; min-width: 0; max-width: none; }
+}
+
+/* ── Actor cell sub-line ────────────────────────────────────────────── */
+.audit-actor__tag  { font-size: 0.82rem; font-weight: 600; color: var(--text-primary); }
+.audit-actor__ir   { font-family: var(--audit-mono); font-size: 0.72rem; color: var(--text-muted); margin-top: 1px; }
+
+/* ── Target cell ────────────────────────────────────────────────────── */
+.audit-target {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    max-width: 14rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ── Footer bar (load more + count) ────────────────────────────────── */
+.audit-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    margin-top: var(--sp-4);
+    flex-wrap: wrap;
+}
+.audit-count {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-family: var(--audit-mono);
+}
+
+/* ── Full-row detail modal ──────────────────────────────────────────── */
+/* The <dl> of every audit column; spacing above the Meta block below it. */
+.audit-detail-dl { margin-bottom: var(--sp-4); }
+/* "Meta" caption — mirrors the <dt> label styling from .ms-dl. */
+.audit-detail-meta__label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: var(--sp-2);
+}
+
+/* ── Meta <pre> in modal ────────────────────────────────────────────── */
+.audit-meta-pre {
+    font-family: var(--audit-mono);
+    font-size: 0.78rem;
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-md);
+    padding: var(--sp-3) var(--sp-4);
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 60vh;
+    margin: 0;
+}

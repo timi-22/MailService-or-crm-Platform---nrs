@@ -10,17 +10,16 @@ import "time"
 type Campaign struct {
 	BaseModel
 	UserID string `json:"user_id"`
-	// OfficeID is the creating user's office at send time, denormalised so the
-	// office/region/national view scope filters campaigns without joining users.
-	OfficeID int `json:"office_id"`
 	// Channel/Provider generalise the campaign across email, SMS and RCS. Both
 	// default to email/smtp at the persistence layer, so every pre-existing
 	// campaign reads back exactly as before this field was added.
-	Channel       string     `json:"channel"`
-	Provider      string     `json:"provider"`
-	SenderID      string     `json:"sender_id"`
-	SenderAddress string     `json:"sender_address"`
-	ReplyTo       string     `json:"reply_to"`
+	Channel       string `json:"channel"`
+	Provider      string `json:"provider"`
+	SenderID      string `json:"sender_id"`
+	SenderAddress string `json:"sender_address"`
+	ReplyTo       string `json:"reply_to"`
+	// Tag is the free-text campaign tag/title that groups campaigns in Past Campaigns.
+	Tag           string     `json:"campaign_tag"`
 	Subject       string     `json:"subject"`
 	Body          string     `json:"body"`
 	Mode          string     `json:"mode"` // "single" | "bulk"

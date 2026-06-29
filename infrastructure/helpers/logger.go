@@ -57,7 +57,12 @@ func NewLogger() (*Logger, error) {
 		)
 	}
 
-	z := zap.New(core, zap.AddCaller(), zap.AddStacktrace(zapcore.ErrorLevel))
+	// Stacktraces attach only at DPanic and above. A routine Error log — the access
+	// logger's 5xx line, a handler reporting a failed op — should carry its message
+	// and fields, NOT a multi-frame dump of the middleware chain (which only shows
+	// where the log call sits, never where the failure was). Genuine panics keep a
+	// real, useful stack: the recover middleware captures debug.Stack() into a zap field.
+	z := zap.New(core, zap.AddCaller(), zap.AddStacktrace(zapcore.DPanicLevel))
 	return &Logger{Logger: z}, nil
 }
 

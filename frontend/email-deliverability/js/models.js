@@ -1,72 +1,82 @@
-/* email-deliverability/js/models.js — E-mailing Client */
+/* email-deliverability/js/models.js — NRS Campaign Tool suppression ledger */
 'use strict';
 
-const EmailDeliverabilityModel = (() => {
-    // One page of the suppression ledger plus the cursor that produced it. The list is
-    // searchable by email OR recipient id (both string spaces); the backend keys the
-    // ledger globally by address, so there is no coverage scope here.
-    let _items = [];
-    let _total = 0;
-    let _threshold = 3;   // overwritten by the envelope's suppress_threshold
-    let _page = 1;
-    let _search = '';
-    const LIMIT = 50;
+const DeliverModel = (() => {
+    const API_LIST   = '/api/v1/deliverability';
+    const API_DELETE = (email) => `/api/v1/deliverability/${encodeURIComponent(email)}`;
 
-    // All requests go through AuthManager.authRequest (Bearer + 401 silent refresh +
-    // throws on !ok/!success), returning the parsed envelope.
-    async function apiFetch(url, options) {
-        return AuthManager.authRequest(url, options);
-    }
+    const _state = {
+        items:     [],
+        total:     0,
+        threshold: 0,
+        page:      1,
+        limit:     50,
+        q:         '',
+    };
 
-    /* Pull the current page for the active search term. */
     async function fetchPage() {
-        const params = new URLSearchParams({ page: String(_page), limit: String(LIMIT) });
-        if (_search) params.set('q', _search);
-        const json = await apiFetch(`/api/v1/deliverability?${params.toString()}`);
-        _items = json.items || [];
-        _total = json.total || 0;
-        if (typeof json.suppress_threshold === 'number') _threshold = json.suppress_threshold;
-        return _items;
+        const params = new URLSearchParams({
+            page:  String(_state.page),
+            limit: String(_state.limit),
+        });
+        if (_state.q) params.set('q', _state.q);
+
+        const json = await AuthManager.authRequest(`${API_LIST}?${params}`);
+        _state.items     = json.items || [];
+        _state.total     = json.total || 0;
+        if (typeof json.suppress_threshold === 'number') {
+            _state.threshold = json.suppress_threshold;
+        }
+        return { items: _state.items, total: _state.total, threshold: _state.threshold };
     }
 
-    /* Search term drives the WHERE clause; changing it resets to page 1. */
-    function setSearch(term) {
-        const next = (term || '').trim();
-        if (next === _search) return false;
-        _search = next;
-        _page = 1;
+    async function deleteEntry(emailAddress) {
+        const json = await AuthManager.authRequest(API_DELETE(emailAddress), { method: 'DELETE' });
+        return json;
+    }
+
+    function setSearch(q) {
+        const next = (q || '').trim();
+        if (next === _state.q) return false;
+        _state.q    = next;
+        _state.page = 1;
+        return true;
+    }
+
+    function setLimit(n) {
+        const next = Number(n) || 50;
+        if (next === _state.limit) return false;
+        _state.limit = next;
+        _state.page  = 1;
         return true;
     }
 
     function totalPages() {
-        return Math.max(1, Math.ceil(_total / LIMIT));
+        return Math.max(1, Math.ceil(_state.total / _state.limit));
     }
 
-    /* Page steppers — clamped to [1, totalPages]; return true when the cursor moved. */
-    function nextPage() {
-        if (_page >= totalPages()) return false;
-        _page += 1;
+    function prevPage() {
+        if (_state.page <= 1) return false;
+        _state.page -= 1;
         return true;
     }
-    function prevPage() {
-        if (_page <= 1) return false;
-        _page -= 1;
+
+    function nextPage() {
+        if (_state.page >= totalPages()) return false;
+        _state.page += 1;
         return true;
     }
 
     return {
         fetchPage,
+        deleteEntry,
         setSearch,
-        nextPage,
+        setLimit,
         prevPage,
+        nextPage,
         totalPages,
-        getItems:     () => _items,
-        getTotal:     () => _total,
-        getThreshold: () => _threshold,
-        getPage:      () => _page,
-        getLimit:     () => LIMIT,
-        getSearch:    () => _search,
+        getState: () => ({ ..._state }),
     };
 })();
 
-window.EmailDeliverabilityModel = EmailDeliverabilityModel;
+window.DeliverModel = DeliverModel;

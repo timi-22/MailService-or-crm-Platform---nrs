@@ -35,11 +35,12 @@ func Open(cfg *config.Configuration) (*gorm.DB, error) {
 		cfg.Database.SSLMode, cfg.Database.TimeZone,
 	)
 
-	// GORM verbosity is config-driven (PG_LOG_LEVEL: silent|error|warn|info) so log
-	// volume can be tuned without a rebuild. When unset, development defaults to
-	// "warn" (slow-query + error lines, but NOT every statement) and other modes to
-	// "silent". Set PG_LOG_LEVEL=info to restore full per-statement SQL logging.
-	logLevel := resolveGormLogLevel(cfg.Database.LogLevel, cfg.App.Mode)
+	// GORM is QUIET by default: it speaks only when PG_LOG_LEVEL explicitly asks it
+	// to (silent|error|warn|info), so the app's own zap lines stay readable. Query
+	// errors are NOT lost — they propagate to the caller and are logged via zap at
+	// the handler boundary. Set PG_LOG_LEVEL=warn for slow-query+error lines, or
+	// =info for full per-statement SQL when debugging.
+	logLevel := resolveGormLogLevel(cfg.Database.LogLevel)
 
 	// PrepareStmt makes GORM cache a prepared statement per connection and reuse
 	// it across calls — the main "performant db" win (fewer parse/plan round-trips
@@ -91,21 +92,18 @@ func Open(cfg *config.Configuration) (*gorm.DB, error) {
 }
 
 // resolveGormLogLevel maps PG_LOG_LEVEL (silent|error|warn|info) onto a gorm logger
-// level. An empty or unrecognised value falls back to the mode default: development
-// → Warn (slow queries + errors, no per-statement spam), every other mode → Silent.
-func resolveGormLogLevel(level, mode string) logger.LogLevel {
+// level. The default is Silent: an empty or unrecognised value keeps GORM quiet in
+// every mode, so per-statement / slow-query chatter never drowns the zap logs. Opt
+// back in explicitly with PG_LOG_LEVEL=warn (slow queries + errors) or =info (all SQL).
+func resolveGormLogLevel(level string) logger.LogLevel {
 	switch strings.ToLower(strings.TrimSpace(level)) {
-	case "silent":
-		return logger.Silent
 	case "error":
 		return logger.Error
 	case "warn", "warning":
 		return logger.Warn
 	case "info":
 		return logger.Info
+	default: // "silent", empty, or unrecognised → quiet
+		return logger.Silent
 	}
-	if mode == "development" {
-		return logger.Warn
-	}
-	return logger.Silent
 }

@@ -9,11 +9,17 @@ package sendmessage
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"email-service-app/business/_cores/models"
 	"email-service-app/business/send/_shared/contracts"
 )
+
+// messageBatchSize is the chunk in which recipients are written to the DB and queued
+// (README §2), mirroring the email dispatch producer. It bounds peak memory to a
+// single batch of log rows + jobs regardless of audience size.
+const messageBatchSize = 20000
 
 type UseCase struct {
 	Campaigns   contracts.CampaignRepo
@@ -53,12 +59,20 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 		return Output{}, ErrInvalidChannel
 	}
 
-	total := len(in.Recipients)
+	// Keep only recipients with a real phone: campaign.Total must equal the number of
+	// jobs actually published, or the worker's progress never reaches "done".
+	recipients := make([]Recipient, 0, len(in.Recipients))
+	for _, r := range in.Recipients {
+		if strings.TrimSpace(r.Phone) != "" {
+			recipients = append(recipients, r)
+		}
+	}
+	total := len(recipients)
 
 	now := time.Now()
 	campaign := &models.Campaign{
 		UserID:        in.UserID,
-		OfficeID:      in.OfficeID,
+		Tag:           in.Tag,
 		Channel:       channel.String(),
 		Provider:      provider.String(),
 		SenderAddress: in.Sender,
@@ -74,42 +88,53 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 		return Output{}, fmt.Errorf("create campaign: %w", err)
 	}
 
-	// One queued MessageLog row + one published job per recipient.
-	for _, phone := range in.Recipients {
-		if phone == "" {
-			continue
+	// Recipients are written to the DB and queued in batches of messageBatchSize: for
+	// each chunk we bulk-insert the queued MessageLog rows, then publish one job per
+	// row. A chunk whose bulk insert fails is skipped so the rest still ship.
+	for start := 0; start < total; start += messageBatchSize {
+		end := start + messageBatchSize
+		if end > total {
+			end = total
 		}
-		log := &models.MessageLog{
-			CampaignID:  campaign.ID,
-			UserID:      in.UserID,
-			OfficeID:    in.OfficeID,
-			Channel:     channel.String(),
-			Provider:    provider.String(),
-			ToAddress:   phone,
-			Sender:      in.Sender,
-			ContentType: contentType,
-			Preview:     preview,
-			Status:      models.MsgStatusQueued,
+		chunk := recipients[start:end]
+
+		logs := make([]*models.MessageLog, len(chunk))
+		for i, r := range chunk {
+			logs[i] = &models.MessageLog{
+				CampaignID:   campaign.ID,
+				UserID:       in.UserID,
+				Tag:          in.Tag,
+				Channel:      channel.String(),
+				Provider:     provider.String(),
+				ToAddress:    strings.TrimSpace(r.Phone),
+				SerialNumber: r.Serial,
+				Sender:       in.Sender,
+				ContentType:  contentType,
+				Preview:      preview,
+				Status:       models.MsgStatusQueued,
+			}
 		}
-		if err := uc.MessageLogs.Create(ctx, log); err != nil {
+		if err := uc.MessageLogs.CreateBatch(ctx, logs); err != nil {
 			continue
 		}
 
-		_ = uc.Queue.PublishMessage(ctx, contracts.MessageJob{
-			JobID:        jobID,
-			CampaignID:   campaign.ID,
-			MessageLogID: log.ID,
-			UserID:       in.UserID,
-			Channel:      channel.String(),
-			Provider:     provider.String(),
-			To:           phone,
-			Sender:       in.Sender,
-			ContentType:  contentType,
-			Text:         in.Text,
-			RCS:          in.RCS,
-			CreatedAt:    time.Now(),
-			MaxRetries:   2,
-		})
+		for i, r := range chunk {
+			_ = uc.Queue.PublishMessage(ctx, contracts.MessageJob{
+				JobID:        jobID,
+				CampaignID:   campaign.ID,
+				MessageLogID: logs[i].ID,
+				UserID:       in.UserID,
+				Channel:      channel.String(),
+				Provider:     provider.String(),
+				To:           strings.TrimSpace(r.Phone),
+				Sender:       in.Sender,
+				ContentType:  contentType,
+				Text:         in.Text,
+				RCS:          in.RCS,
+				CreatedAt:    time.Now(),
+				MaxRetries:   2,
+			})
+		}
 	}
 
 	return Output{

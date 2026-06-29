@@ -7,6 +7,7 @@ import (
 
 	domain "email-service-app/business/_cores/models"
 	campaigncontracts "email-service-app/business/campaign/_shared/contracts"
+	dashboardcontracts "email-service-app/business/dashboard/_shared/contracts"
 	"email-service-app/business/send/_shared/contracts"
 	"email-service-app/infrastructure/database/postgres/mappers"
 	pmodels "email-service-app/infrastructure/database/postgres/models"
@@ -24,8 +25,10 @@ type CampaignRepo struct {
 
 // Compile-time proof the adapter satisfies every business-owned port it backs.
 var (
-	_ contracts.CampaignRepo = (*CampaignRepo)(nil)
-	_ campaigncontracts.Repo = (*CampaignRepo)(nil)
+	_ contracts.CampaignRepo            = (*CampaignRepo)(nil)
+	_ contracts.CampaignFinder          = (*CampaignRepo)(nil)
+	_ campaigncontracts.Repo            = (*CampaignRepo)(nil)
+	_ dashboardcontracts.CampaignReader = (*CampaignRepo)(nil)
 )
 
 // NewCampaignRepo adopts a live gorm handle (reached through the wrapper's
@@ -149,4 +152,88 @@ func (r *CampaignRepo) FindByID(ctx context.Context, id string) (domain.Campaign
 		return domain.Campaign{}, err
 	}
 	return mappers.CampaignToDomain(p), nil
+}
+
+// ─── dashboard feature's read port ───────────────────────────────────────────────
+
+// CountByUser returns how many campaigns a user has run — the dashboard's headline
+// campaign tally. A single COUNT, no row materialisation.
+func (r *CampaignRepo) CountByUser(ctx context.Context, userID string) (int, error) {
+	var n int64
+	err := r.db.WithContext(ctx).
+		Model(&pmodels.Campaign{}).
+		Where("user_id = ?", userID).
+		Count(&n).Error
+	return int(n), err
+}
+
+// TopByDeliverability ranks a user's email campaigns by delivery rate (delivered / sent,
+// highest first; delivered count breaks ties) and returns the top `limit`. The INNER JOIN
+// to email_logs naturally restricts the ranking to email campaigns — SMS/RCS campaigns
+// have no email_logs and so never appear, which is correct because deliverability is an
+// email-only concept. Campaigns with nothing actually sent yet are excluded (HAVING sent
+// > 0) so an all-queued campaign can't top the chart on a 0/0 rate.
+func (r *CampaignRepo) TopByDeliverability(ctx context.Context, userID string, limit int) ([]domain.CampaignDeliverability, error) {
+	if limit < 1 {
+		limit = 5
+	}
+	var rows []struct {
+		CampaignID string
+		Tag        string
+		Subject    string
+		Channel    string
+		Sent       int
+		Delivered  int
+	}
+	const q = `
+SELECT c.id AS campaign_id, c.campaign_tag AS tag, c.subject AS subject, c.channel AS channel,
+       COUNT(e.id) FILTER (WHERE e.sent_at IS NOT NULL) AS sent,
+       COUNT(e.id) FILTER (WHERE e.delivered)           AS delivered
+FROM campaigns c
+JOIN email_logs e ON e.campaign_id = c.id
+WHERE c.user_id = ?
+GROUP BY c.id, c.campaign_tag, c.subject, c.channel
+HAVING COUNT(e.id) FILTER (WHERE e.sent_at IS NOT NULL) > 0
+ORDER BY (COUNT(e.id) FILTER (WHERE e.delivered))::numeric
+         / NULLIF(COUNT(e.id) FILTER (WHERE e.sent_at IS NOT NULL), 0) DESC,
+         COUNT(e.id) FILTER (WHERE e.delivered) DESC
+LIMIT ?`
+	if err := r.db.WithContext(ctx).Raw(q, userID, limit).Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := make([]domain.CampaignDeliverability, 0, len(rows))
+	for _, x := range rows {
+		out = append(out, domain.CampaignDeliverability{
+			CampaignID: x.CampaignID,
+			Tag:        x.Tag,
+			Subject:    x.Subject,
+			Channel:    x.Channel,
+			Sent:       x.Sent,
+			Delivered:  x.Delivered,
+		})
+	}
+	return out, nil
+}
+
+// RecentByUser returns a user's most recently created campaigns (newest first), capped at
+// `limit` — the dashboard's "recent activity" feed. Ordered by created_at (when the user
+// hit send) rather than queued_at so a future-scheduled campaign still sorts by when it
+// was made.
+func (r *CampaignRepo) RecentByUser(ctx context.Context, userID string, limit int) ([]domain.Campaign, error) {
+	if limit < 1 {
+		limit = 5
+	}
+	var rows []pmodels.Campaign
+	if err := r.db.WithContext(ctx).
+		Where("user_id = ?", userID).
+		Order("created_at DESC").
+		Limit(limit).
+		Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := make([]domain.Campaign, 0, len(rows))
+	for _, p := range rows {
+		out = append(out, mappers.CampaignToDomain(p))
+	}
+	return out, nil
 }

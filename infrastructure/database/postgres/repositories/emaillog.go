@@ -2,11 +2,11 @@ package repositories
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	domain "email-service-app/business/_cores/models"
 	dashboardcontracts "email-service-app/business/dashboard/_shared/contracts"
-	pastemailscontracts "email-service-app/business/pastemails/_shared/contracts"
 	"email-service-app/business/send/_shared/contracts"
 	"email-service-app/infrastructure/database/postgres/mappers"
 	pmodels "email-service-app/infrastructure/database/postgres/models"
@@ -14,20 +14,19 @@ import (
 	"gorm.io/gorm"
 )
 
-// EmailLogRepo is the GORM-backed adapter for the send feature's email-log port.
-// The same concrete type also backs the dashboard + pastemails read ports — the
-// read methods below (List / CountAll) serve those views while the send port only
-// needs Create. RecordResult is the worker-side write the delivery consumer calls
-// to transition a queued row to its terminal outcome.
+// EmailLogRepo is the GORM-backed adapter for the send feature's email-log ports.
+// The same concrete type backs CreateBatch (dispatch), the retry FindByID/
+// ResetForRetry pair, the dashboard's CountAll summary, and the worker-only
+// RecordResult write that transitions a queued row to its terminal outcome.
 type EmailLogRepo struct {
 	db *gorm.DB
 }
 
 // Compile-time proof the adapter satisfies every business-owned port it backs.
 var (
-	_ contracts.EmailLogRepo             = (*EmailLogRepo)(nil)
-	_ dashboardcontracts.EmailLogReader  = (*EmailLogRepo)(nil)
-	_ pastemailscontracts.EmailLogReader = (*EmailLogRepo)(nil)
+	_ contracts.EmailLogRepo            = (*EmailLogRepo)(nil)
+	_ contracts.EmailLogRetryRepo       = (*EmailLogRepo)(nil)
+	_ dashboardcontracts.EmailLogReader = (*EmailLogRepo)(nil)
 )
 
 // NewEmailLogRepo adopts a live gorm handle.
@@ -35,21 +34,71 @@ func NewEmailLogRepo(db *gorm.DB) *EmailLogRepo {
 	return &EmailLogRepo{db: db}
 }
 
-// Create inserts a new email-log row and writes the minted id + timestamps back.
-func (r *EmailLogRepo) Create(ctx context.Context, l *domain.EmailLog) error {
-	p := mappers.EmailLogToPersistence(*l)
-	if err := r.db.WithContext(ctx).Create(&p).Error; err != nil {
+// emailLogInsertBatch sub-batches a bulk insert so one INSERT never exceeds
+// PostgreSQL's 65535 bind-parameter ceiling: email_logs has ~28 columns, so 1,000
+// rows ≈ 28k parameters — comfortably under the limit with headroom.
+const emailLogInsertBatch = 1000
+
+// CreateBatch bulk-inserts a chunk of queued email-log rows and writes each minted
+// id + timestamps back onto the corresponding slice element. The dispatch producer
+// feeds one ≤20,000-recipient chunk at a time; this sub-batches the INSERT itself.
+func (r *EmailLogRepo) CreateBatch(ctx context.Context, logs []*domain.EmailLog) error {
+	if len(logs) == 0 {
+		return nil
+	}
+	ps := make([]pmodels.EmailLog, len(logs))
+	for i, l := range logs {
+		ps[i] = mappers.EmailLogToPersistence(*l)
+	}
+	if err := r.db.WithContext(ctx).CreateInBatches(&ps, emailLogInsertBatch).Error; err != nil {
 		return err
 	}
-	*l = mappers.EmailLogToDomain(p)
+	for i := range ps {
+		*logs[i] = mappers.EmailLogToDomain(ps[i])
+	}
 	return nil
 }
 
+// FindByID loads one email-log row by primary key for the retry use-case (which
+// rebuilds the send job from it). A miss maps the GORM not-found onto the boundary
+// sentinel contracts.ErrLogNotFound so the use-case never sees a driver error.
+func (r *EmailLogRepo) FindByID(ctx context.Context, id string) (domain.EmailLog, error) {
+	var p pmodels.EmailLog
+	if err := r.db.WithContext(ctx).First(&p, "id = ?", id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return domain.EmailLog{}, contracts.ErrLogNotFound
+		}
+		return domain.EmailLog{}, err
+	}
+	return mappers.EmailLogToDomain(p), nil
+}
+
+// ResetForRetry returns a failed row to "queued" and clears its failure outcome
+// (the boolean flags + error_reason + smtp_code) so a re-queued job reprocesses it
+// cleanly. A map update is used so the false/zero values are actually written (a
+// struct update would skip them).
+func (r *EmailLogRepo) ResetForRetry(ctx context.Context, id string) error {
+	return r.db.WithContext(ctx).
+		Model(&pmodels.EmailLog{}).
+		Where("id = ?", id).
+		Updates(map[string]interface{}{
+			"status":       domain.EmailStatusQueued,
+			"failed":       false,
+			"bounced":      false,
+			"delivered":    false,
+			"error_reason": "",
+			"smtp_code":    0,
+		}).Error
+}
+
 // RecordResult persists the outcome of one worker send attempt. It writes the
-// status, smtp_code, error_reason and sent_at, then derives the delivered / bounced
-// / failed flags (and delivered_at) from the status string. This is the worker-side
-// counterpart to Create — it is not part of the business-owned EmailLogRepo port
-// (only the worker runtime needs it), so it lives on the concrete adapter alone.
+// status, smtp_code, error_reason and sent_at, then derives the bounced / failed
+// flags from the status string. It deliberately does NOT set delivered/delivered_at:
+// a successful send only proves the gateway accepted the message, so delivery is now
+// confirmed solely by the open-tracking pixel (RecordOpen) or a link click
+// (RecordClick). This is the worker-side counterpart to Create — it is not part of
+// the business-owned EmailLogRepo port (only the worker runtime needs it), so it
+// lives on the concrete adapter alone.
 func (r *EmailLogRepo) RecordResult(ctx context.Context, emailLogID, status string, smtpCode int, errorText string) error {
 	now := time.Now()
 	updates := map[string]interface{}{
@@ -60,9 +109,6 @@ func (r *EmailLogRepo) RecordResult(ctx context.Context, emailLogID, status stri
 	}
 
 	switch status {
-	case "sent":
-		updates["delivered"] = true
-		updates["delivered_at"] = &now
 	case "bounced_hard", "bounced_soft":
 		updates["bounced"] = true
 	case "deferred", "rejected", "failed":
@@ -75,31 +121,11 @@ func (r *EmailLogRepo) RecordResult(ctx context.Context, emailLogID, status stri
 		Updates(updates).Error
 }
 
-// List returns one page of email logs (newest sent_at first) plus the total row
-// count — the past-emails view — scoped to the caller's reachable offices via
-// applyOfficeScope (NATIONAL → all; OFFICE/REGIONAL → office_id IN (…); none →
-// no rows). The (office_id, sent_at DESC) index serves both the count and the
-// ordered page.
-func (r *EmailLogRepo) List(ctx context.Context, scope domain.OfficeScope, page, limit int) ([]domain.EmailLog, int64, error) {
-	var rows []pmodels.EmailLog
-	var total int64
-	q := applyOfficeScope(r.db.WithContext(ctx).Model(&pmodels.EmailLog{}), scope, "office_id")
-	if err := q.Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-	if err := q.Order("sent_at DESC").
-		Offset((page - 1) * limit).
-		Limit(limit).
-		Find(&rows).Error; err != nil {
-		return nil, 0, err
-	}
-	return mappers.EmailLogsToDomain(rows), total, nil
-}
-
-// CountAll returns a user's all-time email delivery outcome counts — the summary
-// behind the dashboard cards. Sent counts every dispatched row (sent_at set);
-// Delivered/Bounced/Failed are the boolean-flag subtotals. One grouped aggregate
-// query, no row materialisation, so it scales with a bulk-email log.
+// CountAll returns a user's all-time email send/deliver/click counts — the headline
+// behind the dashboard cards. Sent counts every dispatched row (sent_at set); Delivered
+// counts rows whose open pixel (or a click) fired; Clicked is the click subtotal. Both
+// Delivered and Clicked are boolean-flag subtotals. One grouped aggregate query, no row
+// materialisation, so it scales with a bulk-email log.
 func (r *EmailLogRepo) CountAll(ctx context.Context, userID string) (domain.DeliveryCounts, error) {
 	var c domain.DeliveryCounts
 	err := r.db.WithContext(ctx).
@@ -107,8 +133,7 @@ func (r *EmailLogRepo) CountAll(ctx context.Context, userID string) (domain.Deli
 		Where("user_id = ? AND sent_at IS NOT NULL", userID).
 		Select(`COUNT(*) AS sent, ` +
 			`COUNT(*) FILTER (WHERE delivered) AS delivered, ` +
-			`COUNT(*) FILTER (WHERE bounced) AS bounced, ` +
-			`COUNT(*) FILTER (WHERE failed) AS failed`).
+			`COUNT(*) FILTER (WHERE clicked) AS clicked`).
 		Scan(&c).Error
 	return c, err
 }

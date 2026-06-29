@@ -1,5 +1,5 @@
 /* ============================================================
-   global.js  —  E-mailing Client
+   global.js  —  NRS Campaign Tool
    ThemeManager  +  ToastManager
    Both initialised on DOMContentLoaded and exposed on window.
    ============================================================ */
@@ -135,8 +135,21 @@ const AuthManager = (() => {
         catch (_) { return null; }
     }
 
+    // The access token is mirrored into a cookie (same name as the localStorage key)
+    // so the SERVER can gate admin PAGE routes: a top-level navigation sends cookies,
+    // not the Authorization header our API calls use. This is no new secret — the
+    // token already lives in JS-readable localStorage; the cookie is purely the
+    // transport that lets the backend see who you are when it serves an HTML page.
+    function _setPageAuthCookie(token) {
+        const secure = location.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = KEYS.ACCESS + '=' + token + '; Path=/; SameSite=Lax' + secure;
+    }
+    function _clearPageAuthCookie() {
+        document.cookie = KEYS.ACCESS + '=; Path=/; Max-Age=0; SameSite=Lax';
+    }
+
     function saveTokens(accessToken, refreshToken, user) {
-        if (accessToken)  localStorage.setItem(KEYS.ACCESS,  accessToken);
+        if (accessToken)  { localStorage.setItem(KEYS.ACCESS, accessToken); _setPageAuthCookie(accessToken); }
         if (refreshToken) localStorage.setItem(KEYS.REFRESH, refreshToken);
         if (user)         localStorage.setItem(KEYS.USER, JSON.stringify(user));
     }
@@ -145,6 +158,7 @@ const AuthManager = (() => {
         localStorage.removeItem(KEYS.ACCESS);
         localStorage.removeItem(KEYS.REFRESH);
         localStorage.removeItem(KEYS.USER);
+        _clearPageAuthCookie();
     }
 
     function redirectToLogin() {
@@ -271,6 +285,11 @@ const AuthManager = (() => {
         }
         return res;
     }
+
+    // Re-arm the page-guard cookie from any existing token on every load: covers a
+    // session that predates this cookie and keeps it present (it's a session cookie)
+    // so the server-side admin-page guard always sees the current token.
+    try { const _t = getAccessToken(); if (_t) _setPageAuthCookie(_t); } catch (_) {}
 
     return {
         getAccessToken, getRefreshToken, getUser,

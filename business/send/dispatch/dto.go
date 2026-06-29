@@ -2,38 +2,29 @@ package dispatch
 
 import (
 	"time"
-
-	"email-service-app/business/_cores/models"
 )
 
 type Input struct {
 	UserID string
-	// OfficeID is the sending actor's own office, stamped onto the campaign, every
-	// email_logs row and the recently_contacted aggregate so the coverage-scoped
-	// view surfaces ("my office's sends") can filter on it. The transport fills it
-	// from the auth claims (useclaims.OfficeID); 0 when the actor has no office.
-	OfficeID int
 
 	SenderID      string
 	SenderAddress string
 	ReplyTo       string
-	Subject       string
-	Body          string
-	Mode          string // "single" | "bulk"
-	JobID         string
-	Total         int
+	// Tag is the free-text campaign tag/title (wizard step 1); stamped on the campaign
+	// and every email_logs row so Past Campaigns can group/search by it.
+	Tag     string
+	Subject string
+	Body    string
+	Mode    string // "single" | "bulk"
+	JobID   string
+	Total   int
 
-	// RecipientType tags which id space the recipients live in — taxpayer / staff /
-	// consultant (models.Recipient*). Only "taxpayer" is wired today; it rides onto
-	// every EmailJob and is stamped on the deliverability ledger so a dead address
-	// records who it belonged to. Blank defaults to taxpayer at execute time.
-	RecipientType string
-
-	// Recipients is the already-resolved, already-coverage-pruned audience: the
-	// taxpayers this send fans out to (from the resolve-by-taxids / filters step).
-	// The use-case personalises the subject/body per recipient from these fields via
-	// the shared mergevars registry (named @name … @controller).
-	Recipients []models.Taxpayer
+	// Recipients is the already-resolved, de-duplicated audience. Each carries a
+	// free-text serial number (stamped onto the deliverability ledger as the recipient
+	// id) and the destination email address. The WYSIWYG composer produces the final
+	// subject/body, so the same message ships to every address — there is no
+	// per-recipient merge.
+	Recipients []Recipient
 
 	// ScheduledAt, when set to a future instant, defers first delivery to that time
 	// via a broker delay; nil (or a past instant) sends immediately.
@@ -42,6 +33,13 @@ type Input struct {
 	// AttachmentIDs reference rows from the upload-attachments endpoint; the
 	// use-case links them to the campaign and rides them along on every job.
 	AttachmentIDs []string
+}
+
+// Recipient is one resolved send target: a free-text serial number (recorded as the
+// recipient id on the deliverability ledger) and the destination email address.
+type Recipient struct {
+	Serial string `json:"serial_number"`
+	Email  string `json:"email"`
 }
 
 type Output struct {

@@ -61,7 +61,6 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 
 	cred := models.SmtpCredential{
 		UserID:     in.UserID,
-		OfficeID:   in.OfficeID,
 		SenderName: strings.TrimSpace(in.SenderName),
 		Address:    address,
 		ReplyTo:    strings.TrimSpace(in.ReplyTo),
@@ -80,14 +79,13 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 		return Output{}, fmt.Errorf("failed to save credential: %w", err)
 	}
 
-	// Mirror the new credential into the unified senders directory so the
-	// office-scoped sender picker lists it next to the other channels. Best-effort
-	// and idempotent (the directory upsert no-ops on an existing identity); a
-	// failure here must never undo a successful, server-verified credential save.
+	// Mirror the new credential into the unified senders directory so the sender
+	// picker lists it next to the other channels. Best-effort and idempotent (the
+	// directory upsert no-ops on an existing identity); a failure here must never
+	// undo a successful, server-verified credential save.
 	if uc.Directory != nil {
 		_ = uc.Directory.Mirror(ctx, models.Sender{
 			UserID:       cred.UserID,
-			OfficeID:     cred.OfficeID,
 			Channel:      models.ChannelEmail.String(),
 			Provider:     models.ProviderSMTP.String(),
 			Address:      cred.Address,

@@ -8,16 +8,16 @@ import "time"
 type Campaign struct {
 	BaseModel `gorm:"embedded"`
 	UserID    string `gorm:"column:user_id;type:varchar(36);not null;index"        json:"user_id"`
-	// OfficeID — denormalised creator office for the view scope (composite
-	// (office_id, created_at) read index lives in migrations.createIndexes).
-	OfficeID int `gorm:"column:office_id;not null;default:0" json:"office_id"`
 	// Channel/Provider default to email/smtp so AutoMigrate backfills every
 	// pre-existing row with the legacy values — the email pipeline is unchanged.
-	Channel       string     `gorm:"column:channel;type:varchar(16);default:'email';index" json:"channel"`
-	Provider      string     `gorm:"column:provider;type:varchar(20);default:'smtp'"       json:"provider"`
-	SenderID      string     `gorm:"column:sender_id;type:varchar(36);index"               json:"sender_id"`
-	SenderAddress string     `gorm:"column:sender_address;type:varchar(200);not null"      json:"sender_address"`
-	ReplyTo       string     `gorm:"column:reply_to;type:varchar(200)"                     json:"reply_to"`
+	Channel       string `gorm:"column:channel;type:varchar(16);default:'email';index" json:"channel"`
+	Provider      string `gorm:"column:provider;type:varchar(20);default:'smtp'"       json:"provider"`
+	SenderID      string `gorm:"column:sender_id;type:varchar(36);index"               json:"sender_id"`
+	SenderAddress string `gorm:"column:sender_address;type:varchar(200);not null"      json:"sender_address"`
+	ReplyTo       string `gorm:"column:reply_to;type:varchar(200)"                     json:"reply_to"`
+	// Tag is the free-text campaign tag/title from the wizard's first step; it groups
+	// campaigns in the Past Campaigns view. Denormalised onto email_logs/message_logs.
+	Tag           string     `gorm:"column:campaign_tag;type:varchar(200);index"           json:"campaign_tag"`
 	Subject       string     `gorm:"column:subject;type:varchar(500);not null"             json:"subject"`
 	Body          string     `gorm:"column:body;type:text;not null"                        json:"body"`
 	Mode          string     `gorm:"column:mode;type:varchar(20);default:'single'"         json:"mode"`

@@ -28,31 +28,12 @@ import (
 	smtpupdate "email-service-app/business/smtpcredential/update"
 	smtpupdatehttp "email-service-app/business/smtpcredential/update/http"
 
-	"email-service-app/business/template/create"
-	createhttp "email-service-app/business/template/create/http"
-	"email-service-app/business/template/get"
-	gethttp "email-service-app/business/template/get/http"
-	"email-service-app/business/template/list"
-	listhttp "email-service-app/business/template/list/http"
-	"email-service-app/business/template/preview"
-	previewhttp "email-service-app/business/template/preview/http"
-	"email-service-app/business/template/querydetails"
-	querydetailshttp "email-service-app/business/template/querydetails/http"
-	"email-service-app/business/template/remove"
-	removehttp "email-service-app/business/template/remove/http"
-	"email-service-app/business/template/update"
-	updatehttp "email-service-app/business/template/update/http"
-
 	"email-service-app/business/send/dispatch"
 	dispatchhttp "email-service-app/business/send/dispatch/http"
 	"email-service-app/business/send/listsenders"
 	listsendershttp "email-service-app/business/send/listsenders/http"
-	"email-service-app/business/send/resolvebytaxids"
-	resolvebytaxidshttp "email-service-app/business/send/resolvebytaxids/http"
-	"email-service-app/business/send/resolvetaxpayers"
-	resolvetaxpayershttp "email-service-app/business/send/resolvetaxpayers/http"
-	"email-service-app/business/send/taxpayerfilters"
-	taxpayerfiltershttp "email-service-app/business/send/taxpayerfilters/http"
+	sendretry "email-service-app/business/send/retry"
+	sendretryhttp "email-service-app/business/send/retry/http"
 	"email-service-app/business/send/uploadattachments"
 	uploadattachmentshttp "email-service-app/business/send/uploadattachments/http"
 
@@ -62,78 +43,50 @@ import (
 	campaignlisthttp "email-service-app/business/campaign/list/http"
 	dashmetrics "email-service-app/business/dashboard/metrics"
 	dashmetricshttp "email-service-app/business/dashboard/metrics/http"
+	deliverabilitydelete "email-service-app/business/deliverability/delete"
+	deliverabilitydeletehttp "email-service-app/business/deliverability/delete/http"
 	deliverabilitylist "email-service-app/business/deliverability/list"
 	deliverabilitylisthttp "email-service-app/business/deliverability/list/http"
-	pastemailsgrouped "email-service-app/business/pastemails/grouped"
-	pastemailsgroupedhttp "email-service-app/business/pastemails/grouped/http"
-	pastemailslogs "email-service-app/business/pastemails/logs"
-	pastemailslogshttp "email-service-app/business/pastemails/logs/http"
-	pastemailssummary "email-service-app/business/pastemails/summary"
-	pastemailssummaryhttp "email-service-app/business/pastemails/summary/http"
 
+	pastcampaignsbytag "email-service-app/business/pastcampaigns/bytag"
+	pastcampaignsbytaghttp "email-service-app/business/pastcampaigns/bytag/http"
+	pastcampaignsdetail "email-service-app/business/pastcampaigns/detail"
+	pastcampaignsdetailhttp "email-service-app/business/pastcampaigns/detail/http"
+	pastcampaignslist "email-service-app/business/pastcampaigns/list"
+	pastcampaignslisthttp "email-service-app/business/pastcampaigns/list/http"
+	pastcampaignsoptions "email-service-app/business/pastcampaigns/options"
+	pastcampaignsoptionshttp "email-service-app/business/pastcampaigns/options/http"
+	pastcampaignstaggroups "email-service-app/business/pastcampaigns/taggroups"
+	pastcampaignstaggroupshttp "email-service-app/business/pastcampaigns/taggroups/http"
+
+	domain "email-service-app/business/_cores/models"
 	"email-service-app/business/_cores/ports"
 	auditlist "email-service-app/business/audit/list"
 	auditlisthttp "email-service-app/business/audit/list/http"
-	recentlycontactedlist "email-service-app/business/recentlycontacted/list"
-	recentlycontactedlisthttp "email-service-app/business/recentlycontacted/list/http"
+	sendersadd "email-service-app/business/senders/add"
+	sendersaddhttp "email-service-app/business/senders/add/http"
+	sendersdelete "email-service-app/business/senders/delete"
+	sendersdeletehttp "email-service-app/business/senders/delete/http"
 	senderslist "email-service-app/business/senders/list"
 	senderslisthttp "email-service-app/business/senders/list/http"
+	senderssetdefault "email-service-app/business/senders/setdefault"
+	senderssetdefaulthttp "email-service-app/business/senders/setdefault/http"
+	usersadd "email-service-app/business/users/add"
+	usersaddhttp "email-service-app/business/users/add/http"
+	userslist "email-service-app/business/users/list"
+	userslisthttp "email-service-app/business/users/list/http"
+	usersremove "email-service-app/business/users/remove"
+	usersremovehttp "email-service-app/business/users/remove/http"
+	userssetrole "email-service-app/business/users/setrole"
+	userssetrolehttp "email-service-app/business/users/setrole/http"
 
-	// CRM (mini-CRM): contacts + notes + activity timeline.
-	activitylist "email-service-app/business/crm/activity/list"
-	activitylisthttp "email-service-app/business/crm/activity/list/http"
-	consultantscreate "email-service-app/business/crm/consultants/create"
-	consultantscreatehttp "email-service-app/business/crm/consultants/create/http"
-	consultantslist "email-service-app/business/crm/consultants/list"
-	consultantslisthttp "email-service-app/business/crm/consultants/list/http"
-	directorylist "email-service-app/business/crm/directory/list"
-	directorylisthttp "email-service-app/business/crm/directory/list/http"
-	contactscreate "email-service-app/business/crm/contacts/create"
-	contactscreatehttp "email-service-app/business/crm/contacts/create/http"
-	contactsget "email-service-app/business/crm/contacts/get"
-	contactsgethttp "email-service-app/business/crm/contacts/get/http"
-	contactsimport "email-service-app/business/crm/contacts/importcsv"
-	contactsimporthttp "email-service-app/business/crm/contacts/importcsv/http"
-	contactslist "email-service-app/business/crm/contacts/list"
-	contactslisthttp "email-service-app/business/crm/contacts/list/http"
-	contactsremove "email-service-app/business/crm/contacts/remove"
-	contactsremovehttp "email-service-app/business/crm/contacts/remove/http"
-	contactsupdate "email-service-app/business/crm/contacts/update"
-	contactsupdatehttp "email-service-app/business/crm/contacts/update/http"
-	notescreate "email-service-app/business/crm/notes/create"
-	notescreatehttp "email-service-app/business/crm/notes/create/http"
-	noteslist "email-service-app/business/crm/notes/list"
-	noteslisthttp "email-service-app/business/crm/notes/list/http"
-	notesremove "email-service-app/business/crm/notes/remove"
-	notesremovehttp "email-service-app/business/crm/notes/remove/http"
-
-	// Support desk (customer-service ticketing) + comment threads.
-	commentscreate "email-service-app/business/support/comments/create"
-	commentscreatehttp "email-service-app/business/support/comments/create/http"
-	commentslist "email-service-app/business/support/comments/list"
-	commentslisthttp "email-service-app/business/support/comments/list/http"
-	ticketscreate "email-service-app/business/support/tickets/create"
-	ticketscreatehttp "email-service-app/business/support/tickets/create/http"
-	ticketsget "email-service-app/business/support/tickets/get"
-	ticketsgethttp "email-service-app/business/support/tickets/get/http"
-	ticketslist "email-service-app/business/support/tickets/list"
-	ticketslisthttp "email-service-app/business/support/tickets/list/http"
-	ticketsstats "email-service-app/business/support/tickets/stats"
-	ticketsstathttp "email-service-app/business/support/tickets/stats/http"
-	ticketsupdate "email-service-app/business/support/tickets/update"
-	ticketsupdatehttp "email-service-app/business/support/tickets/update/http"
-
-	// Multi-channel send (SMS/RCS) + channel-aware template listing.
+	// Multi-channel send (SMS/RCS): per-campaign message logs + the dispatch producer.
 	sendmessages "email-service-app/business/send/messages"
 	sendmessageshttp "email-service-app/business/send/messages/http"
 	sendmessage "email-service-app/business/send/sendmessage"
 	sendmessagehttp "email-service-app/business/send/sendmessage/http"
-	listbychannel "email-service-app/business/template/listbychannel"
-	listbychannelhttp "email-service-app/business/template/listbychannel/http"
 
 	rwrap "email-service-app/infrastructure/cache/redis/wrapper"
-	"email-service-app/infrastructure/claims"
-	"email-service-app/infrastructure/claims/useclaims"
 	"email-service-app/infrastructure/config"
 	"email-service-app/infrastructure/database/postgres/repositories"
 	pwrap "email-service-app/infrastructure/database/postgres/wrapper"
@@ -144,7 +97,6 @@ import (
 	"email-service-app/infrastructure/internal_services/smtp"
 	"email-service-app/infrastructure/internal_services/sse"
 	"email-service-app/infrastructure/internal_services/sso"
-	"email-service-app/infrastructure/internal_services/template_cache"
 	"email-service-app/infrastructure/internal_services/tracking"
 	"email-service-app/infrastructure/middleware/auth"
 	qwrap "email-service-app/infrastructure/queue/rabbitmq/wrapper"
@@ -167,13 +119,11 @@ type Deps struct {
 }
 
 // Setup composes the adapters + use-cases from Deps and registers the health
-// probe, the SSO/auth routes, the authenticated profile routes, and the
-// authenticated template routes.
+// probes, the SSO/auth routes, the authenticated profile + dashboard routes, the
+// send-campaign pipeline, past campaigns, senders, deliverability, and audit.
 func Setup(app *fiber.App, d Deps) {
 	// ── Adapters (infrastructure provides the business-owned ports) ───────────
 	// Repos take the raw gorm handle, reached through the wrapper's embedded DB.
-	tplRepo := repositories.NewTemplateRepo(d.DB.DB)
-	tplCache := template_cache.New(d.Cache)
 	userRepo := repositories.NewUserRepo(d.DB.DB)
 	smtpCredRepo := repositories.NewSmtpCredentialRepo(d.DB.DB)
 	smtpSvc := smtp.New(d.Logger)
@@ -183,7 +133,6 @@ func Setup(app *fiber.App, d Deps) {
 	// progress over Redis.
 	campaignRepo := repositories.NewCampaignRepo(d.DB.DB)
 	emailLogRepo := repositories.NewEmailLogRepo(d.DB.DB)
-	taxpayerRepo := repositories.NewTaxpayerRepo(d.DB.DB)
 	attachmentRepo := repositories.NewAttachmentRepo(d.DB.DB)
 	// Same suppression-ledger repo the worker writes failures through; here the admin
 	// Email Deliverability page reads it back (the List read port).
@@ -197,26 +146,18 @@ func Setup(app *fiber.App, d Deps) {
 	auditWriter := audit_log.New(d.DB.DB)
 	auditRepo := repositories.NewAuditRepo(d.DB.DB)
 
-	// recently_contacted — one adapter, two ports: the dispatch path writes it
-	// (Touch per recipient) and the authenticated list view reads it back.
-	recentlyContactedRepo := repositories.NewRecentlyContactedRepo(d.DB.DB)
-
 	// senders directory — one adapter, two ports: the credential-create path
-	// mirrors each SMTP credential into it (Mirror) and the office-scoped,
-	// channel-filtered picker reads it back (List).
+	// mirrors each SMTP credential into it (Mirror) and the channel-filtered
+	// picker reads it back (List).
 	sendersRepo := repositories.NewSendersRepo(d.DB.DB)
 
-	// CRM + support-desk + multi-channel-send adapters. The activity repo is the
-	// optional ActivityRecorder threaded through contact/note/ticket writes; the
-	// message-log repo is the SMS/RCS sibling of the email-log repo.
-	contactRepo := repositories.NewContactRepo(d.DB.DB)
-	consultantRepo := repositories.NewConsultantRepo(d.DB.DB)
-	directoryRepo := repositories.NewDirectoryRepo(d.DB.DB)
-	noteRepo := repositories.NewNoteRepo(d.DB.DB)
-	activityRepo := repositories.NewActivityRepo(d.DB.DB)
-	ticketRepo := repositories.NewTicketRepo(d.DB.DB)
-	ticketCommentRepo := repositories.NewTicketCommentRepo(d.DB.DB)
+	// message-log repo — the SMS/RCS sibling of the email-log repo (read by GET
+	// /messages, written by the message consumer).
 	messageLogRepo := repositories.NewMessageLogRepo(d.DB.DB)
+
+	// campaign-log repo — the unified Past Campaigns read adapter over BOTH
+	// email_logs + message_logs (one UNION-ALL projection, JOIN users for the actor).
+	campaignLogRepo := repositories.NewCampaignLogRepo(d.DB.DB)
 
 	jwtSvc := jwt_service.NewService(
 		d.Cfg.JWT.AccessSecret, d.Cfg.JWT.RefreshSecret,
@@ -237,30 +178,17 @@ func Setup(app *fiber.App, d Deps) {
 	}, d.Logger)
 	sessions := session.New(jwtSvc, d.Cache, d.Cfg.Redis.AccessTokenTTL, d.Cfg.Redis.RefreshTokenTTL, d.Logger)
 
-	// ── Office-id gate (config_allowed_officeids) ─────────────────────────────
-	// Ensure the configured set exists, then load it back to build the gate. On a
-	// read error (or an empty table) fall back to the env-configured set, so a
-	// transient DB hiccup degrades to the configured offices rather than an empty
-	// (fail-open) gate. The migrator Ensures this too; doing it here keeps the api
-	// self-sufficient when booted against an already-migrated DB.
-	allowedRepo := repositories.NewAllowedOfficeRepo(d.DB.DB)
-	if err := allowedRepo.Ensure(context.Background(), d.Cfg.Claims.AllowedOffices); err != nil {
-		d.Logger.Warn("ensure allowed offices failed", zap.Error(err))
-	}
-	offices, err := allowedRepo.List(context.Background())
-	if err != nil || len(offices) == 0 {
-		offices = d.Cfg.Claims.AllowedOffices
-	}
-	officeGate := claims.NewGate(offices)
-
-	// The auth middleware reads the raw redis client off the cache wrapper and
-	// enforces the office gate when OFFICE_GATE_ENABLED is set.
+	// The auth middleware reads the raw redis client off the cache wrapper for the
+	// blacklist/active/deleted session checks.
 	authMw := auth.New(&auth.Config{
-		JWTService:  jwtSvc,
-		Redis:       d.Cache.Client,
-		Gate:        officeGate,
-		GateEnabled: d.Cfg.Claims.GateEnabled,
+		JWTService: jwtSvc,
+		Redis:      d.Cache.Client,
 	})
+
+	// Superadmin gate, reused by the admin-only sender management + audit oversight
+	// routes. Layered AFTER authMw so it reads the is_superadmin local the bearer
+	// middleware sets.
+	adminOnly := auth.RequireSuperAdmin()
 
 	// Dev-mode flips the SSO flows into the WSO2-skipping bypass.
 	devMode := d.Cfg.App.Mode == "development"
@@ -269,14 +197,15 @@ func Setup(app *fiber.App, d Deps) {
 
 	// Health — always public, always ok (liveness: the process is up).
 	api.Get("/health", func(c *fiber.Ctx) error {
-		return c.JSON(fiber.Map{"success": true, "status": "ok"})
+		return c.JSON(fiber.Map{"success": true, "status": "ok", "service": d.Cfg.App.Name})
 	})
 
 	// Readiness — public, but unlike /health it gates on the critical backing
 	// services (Postgres + Redis) and returns 503 when one is unreachable, so an
 	// orchestrator can hold traffic until the service can actually serve. Mirrors
 	// debt-mgt-service's PG-ping readiness probe, extended with the Redis ping the
-	// auth/session layer depends on.
+	// auth/session layer depends on. RabbitMQ + object-store wiring is reported for
+	// visibility but does NOT gate readiness (the send pipeline is asynchronous).
 	api.Get("/readyz", func(c *fiber.Ctx) error {
 		ctx, cancel := context.WithTimeout(c.UserContext(), 2*time.Second)
 		defer cancel()
@@ -298,6 +227,21 @@ func Setup(app *fiber.App, d Deps) {
 			} else {
 				checks["redis"] = "ok"
 			}
+		}
+
+		// RabbitMQ + object store: presence notes only, NOT gated. The send
+		// pipeline publishes asynchronously, so a momentarily unreachable broker
+		// shouldn't pull the whole service out of rotation; we surface whether each
+		// is wired for visibility. Mirrors debt-mgt-service's rabbitmq presence note.
+		if d.Queue != nil && d.Queue.Client != nil {
+			checks["rabbitmq"] = "ok"
+		} else {
+			checks["rabbitmq"] = "down"
+		}
+		if d.Store != nil && d.Store.Client != nil {
+			checks["objectstore"] = "ok"
+		} else {
+			checks["objectstore"] = "down"
 		}
 
 		statusText := "ready"
@@ -325,50 +269,37 @@ func Setup(app *fiber.App, d Deps) {
 	// Dev/test sign-in bypass — issues a signed access+refresh pair for the seeded
 	// test user WITHOUT WSO2, returned in the JSON body (no cookies). Gated on
 	// App.DevLogin (DEV_LOGIN_ENABLED, default on) so it can be disabled in prod.
-	// This is the "skip sign-in" path the FE login page offers for local/demo use;
-	// the issued token carries the test user's office_id, so it clears the gate.
+	// This is the "skip sign-in" path the FE login page offers for local/demo use.
 	if d.Cfg.App.DevLogin {
 		authPub.Post("/dev-login", func(c *fiber.Ctx) error {
 			ctx := c.UserContext()
-			user, ferr := userRepo.FindFirst(ctx)
+
+			// Optional JSON body. "role" selects which seeded user to sign in as so
+			// the login page can try both access levels — {"role":"user"} or
+			// {"role":"admin"}. An absent/empty body signs in the earliest-created
+			// user (the legacy single "Test user" button's behaviour).
+			var body struct {
+				Role string `json:"role"`
+			}
+			_ = c.BodyParser(&body) // tolerate an empty/absent body — role is optional
+
+			var (
+				user domain.User
+				ferr error
+			)
+			switch strings.ToLower(strings.TrimSpace(body.Role)) {
+			case "user", "officer", "normal":
+				user, ferr = userRepo.FindFirstByRole(ctx, false)
+			case "admin", "superadmin":
+				user, ferr = userRepo.FindFirstByRole(ctx, true)
+			default:
+				user, ferr = userRepo.FindFirst(ctx)
+			}
 			if ferr != nil {
 				return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
 					"success": false,
-					"message": "No test user available. Seed the database (SEED_DATA=true) first.",
+					"message": "No matching test user. Seed the database (SEED_DATA=true) first.",
 				})
-			}
-
-			// Coverage simulation (dev-only): the seeded test user is NATIONAL/office 2,
-			// but the office-scoping logic needs all three coverage modes exercised. An
-			// optional JSON body lets the tester impersonate any posting WITHOUT
-			// re-seeding — {"coverage":"REGIONAL","regional_offices":[78,90,178]} or
-			// {"coverage":"OFFICE","office_id":79}. An absent/empty body keeps the seed
-			// defaults. These ride straight into the issued token's claims.
-			var sim struct {
-				Coverage        string `json:"coverage"`
-				OfficeID        int    `json:"office_id"`
-				RegionalOffices []int  `json:"regional_offices"`
-			}
-			_ = c.BodyParser(&sim) // tolerate an empty/absent body — overrides are optional
-			switch strings.ToUpper(strings.TrimSpace(sim.Coverage)) {
-			case claims.CoverageNational:
-				user.OfficeCoverage = claims.CoverageNational
-			case claims.CoverageRegional:
-				user.OfficeCoverage = claims.CoverageRegional
-			case claims.CoverageOffice:
-				user.OfficeCoverage = claims.CoverageOffice
-			}
-			if sim.OfficeID > 0 {
-				user.OfficeID = sim.OfficeID
-			}
-			if len(sim.RegionalOffices) > 0 {
-				ro := make([]int, 0, len(sim.RegionalOffices))
-				for _, id := range sim.RegionalOffices {
-					if id > 0 {
-						ro = append(ro, id)
-					}
-				}
-				user.RegionalOffices = ro
 			}
 
 			access, refreshTok, expiresAt, ierr := sessions.Issue(ctx, user)
@@ -385,17 +316,14 @@ func Setup(app *fiber.App, d Deps) {
 				"expires_at":    expiresAt.Format(time.RFC3339),
 				"token_type":    "Bearer",
 				"user": fiber.Map{
-					"id":               user.ID,
-					"name":             user.Name,
-					"email":            user.Email,
-					"rank":             user.Rank,
-					"is_head":          user.IsHead,
-					"unit":             user.Unit,
-					"tax_office":       user.TaxOffice,
-					"is_superadmin":    user.IsSuperAdmin,
-					"office_id":        user.OfficeID,
-					"coverage":         user.OfficeCoverage,
-					"regional_offices": user.RegionalOffices,
+					"id":            user.ID,
+					"name":          user.Name,
+					"email":         user.Email,
+					"rank":          user.Rank,
+					"is_head":       user.IsHead,
+					"unit":          user.Unit,
+					"tax_office":    user.TaxOffice,
+					"is_superadmin": user.IsSuperAdmin,
 				},
 			})
 		})
@@ -409,79 +337,94 @@ func Setup(app *fiber.App, d Deps) {
 	})
 
 	// ── Nav profile (identity, authenticated) ─────────────────────────────────
-	// Reads name/email straight from the JWT claims on the request — the sole
-	// source for the nav's user label.
+	// Reads name/email/admin-flag straight from the JWT claims on the request —
+	// the sole source for the nav's user label and for gating the admin-only side
+	// panel sections (it carries is_superadmin so the FE need not trust login params).
 	api.Get("/nav/profile", authMw, func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"success": true,
-			"user":    fiber.Map{"name": utils.GetUserName(c), "email": utils.GetUserEmail(c)},
+			"user": fiber.Map{
+				"name":          utils.GetUserName(c),
+				"email":         utils.GetUserEmail(c),
+				"is_superadmin": utils.GetIsSuperAdmin(c),
+			},
 		})
 	})
-
-	// ── Templates — authenticated. Paths mirror the original /api/v1/templates
-	// group exactly.
-	t := api.Group("/templates", authMw)
-	// Meta endpoints first — static paths registered ahead of the /:id param route:
-	// the merge-field metadata for the editor and the sample-data preview. Both are
-	// pure computation (no repo) and return plain JSON, matching the legacy mock.
-	t.Get("/meta/query-details", querydetailshttp.Handler(querydetails.UseCase{}))
-	t.Post("/preview", previewhttp.Handler(preview.UseCase{}))
-	t.Get("/", listhttp.Handler(list.UseCase{Repo: tplRepo}))
-	// Channel-aware listing for the multi-channel composer (email/sms/rcs). Static
-	// path, so it MUST register ahead of the /:id param route below.
-	t.Get("/by-channel", listbychannelhttp.Handler(listbychannel.UseCase{Repo: tplRepo}))
-	t.Get("/:id", gethttp.Handler(get.UseCase{Repo: tplRepo, Cache: tplCache}))
-	t.Post("/", auditAction(auditWriter, "template.create"), createhttp.Handler(create.UseCase{Repo: tplRepo, MaxUserTemplates: d.Cfg.Template.MaxUserTemplates}))
-	t.Put("/:id", auditAction(auditWriter, "template.update"), updatehttp.Handler(update.UseCase{Repo: tplRepo, Cache: tplCache}))
-	t.Delete("/:id", auditAction(auditWriter, "template.delete"), removehttp.Handler(remove.UseCase{Repo: tplRepo, Cache: tplCache}))
 
 	// ── Dashboard summary — authenticated. A single all-time summary endpoint:
 	// email outcome counts + SMS send volume + the derived delivery/bounce rates.
 	// The sender count the dashboard shows is read from GET /senders (scope-correct),
-	// so there is no per-dashboard sender widget. The former email-addresses widget,
-	// user-profile and event-logs endpoints were removed with the summary redesign.
+	// so there is no per-dashboard sender widget.
 	dash := api.Group("/dashboard", authMw)
-	dash.Get("/metrics", dashmetricshttp.Handler(dashmetrics.UseCase{Emails: emailLogRepo, Messages: messageLogRepo}))
+	dash.Get("/metrics", dashmetricshttp.Handler(dashmetrics.UseCase{Emails: emailLogRepo, Messages: messageLogRepo, Campaigns: campaignRepo}))
 
-	// ── Past emails — authenticated. Paths mirror the original /api/v1/past-emails
-	// group: three projections of the same newest-first log listing, now scoped to
-	// the caller's reachable offices (coverage) rather than just their own rows.
-	pe := api.Group("/past-emails", authMw)
-	pe.Get("/logs", pastemailslogshttp.Handler(pastemailslogs.UseCase{Logs: emailLogRepo}))
-	pe.Get("/summary", pastemailssummaryhttp.Handler(pastemailssummary.UseCase{Logs: emailLogRepo}))
-	pe.Get("/grouped", pastemailsgroupedhttp.Handler(pastemailsgrouped.UseCase{Logs: emailLogRepo}))
+	// ── Past campaigns — authenticated. The unified per-recipient delivery view
+	// across email + SMS/RCS. /logs is the searchable/filterable/
+	// sortable list (the default tab); /options feeds its filter dropdowns; the
+	// /logs/:channel/:id detail returns one row exactly as sent (subject, body,
+	// timestamps, failure reason) for the modal.
+	pc := api.Group("/past-campaigns", authMw)
+	pc.Get("/logs", pastcampaignslisthttp.Handler(pastcampaignslist.UseCase{Reader: campaignLogRepo}))
+	pc.Get("/options", pastcampaignsoptionshttp.Handler(pastcampaignsoptions.UseCase{Reader: campaignLogRepo}))
+	pc.Get("/tag-groups", pastcampaignstaggroupshttp.Handler(pastcampaignstaggroups.UseCase{Reader: campaignLogRepo}))
+	pc.Get("/by-tag", pastcampaignsbytaghttp.Handler(pastcampaignsbytag.UseCase{Reader: campaignLogRepo}))
+	pc.Get("/logs/:channel/:id", pastcampaignsdetailhttp.Handler(pastcampaignsdetail.UseCase{Reader: campaignLogRepo}))
+	// POST /retry/:channel/:id re-queues one FAILED row (409 if not failed); the
+	// retry use-case lives under send/ because it republishes the send-owned queue
+	// jobs and reuses the dispatch ports (credential, attachments, tracker).
+	pc.Post("/retry/:channel/:id", auditAction(auditWriter, "campaign.retry"), sendretryhttp.Handler(sendretry.UseCase{
+		EmailLogs:   emailLogRepo,
+		Messages:    messageLogRepo,
+		Campaigns:   campaignRepo,
+		Senders:     smtpCredRepo,
+		Directory:   sendersRepo,
+		Attachments: attachmentRepo,
+		Tracker:     trackingSvc,
+		Queue:       d.Queue,
+		MsgQueue:    d.Queue,
+	}))
 
-	// ── Email deliverability — authenticated. The suppression ledger behind the admin
-	// page: one page of failed-address rows (newest failure first), searchable by email
-	// OR recipient id. Globally keyed by address (no office column), so this read carries
-	// no coverage scope; suppress_threshold rides the envelope so the FE can explain
-	// which rows are badged dead.
-	api.Get("/deliverability", authMw, deliverabilitylisthttp.Handler(deliverabilitylist.UseCase{Ledger: deliverabilityRepo}))
+	// ── Email deliverability — admin only (README §4). The suppression ledger behind the
+	// admin page, globally keyed by address:
+	//   GET    /          → one page of failed-address rows (newest failure first),
+	//                       searchable by email OR recipient id; suppress_threshold rides
+	//                       the envelope so the FE can badge which rows are dead;
+	//   DELETE /:id       → remove one address (:id = the email key) so the send path stops
+	//                       skipping it — the worker re-creates the row on the next failure.
+	dlv := api.Group("/deliverability", authMw, adminOnly)
+	dlv.Get("/", deliverabilitylisthttp.Handler(deliverabilitylist.UseCase{Ledger: deliverabilityRepo}))
+	dlv.Delete("/:id", auditAction(auditWriter, "deliverability.delete"), deliverabilitydeletehttp.Handler(deliverabilitydelete.UseCase{Ledger: deliverabilityRepo}))
 
-	// ── Senders directory + management — authenticated. The unified, office-scoped
-	// sender picker across every channel; ?channel=&provider= select the smtp /
-	// mailgun / sms / rcs view. This reads the senders table that the credential-
-	// create path mirrors into, scoped by the caller's coverage. The add/edit routes
-	// drive an SMTP email sender through the credential store (test-and-add probes
-	// the server before saving; GET/PUT /:id load + update one) and mirror the result
-	// back into the senders table the directory lists. Distinct from the legacy
-	// /send-email/senders (raw SMTP-credential list used by the send-email picker).
+	// ── Senders directory + management — authenticated. GET / is the unified
+	// sender picker across every channel (?channel=&provider= select
+	// the smtp / mailgun / sms / rcs view), readable by any signed-in user because
+	// the Send Campaign wizard resolves its default sender through it. Every MUTATING
+	// route below is superadmin-only (adminOnly):
+	//   POST /test-and-add → add an Email·SMTP sender (probes the server first, then
+	//                        mirrors into the directory);
+	//   POST /             → register a non-SMTP sender, saved INACTIVE until tested;
+	//   PUT  /:id/default  → make a sender the single default for its channel (+ reply-to);
+	//   GET/PUT /:id       → load + update one SMTP credential (:id = CREDENTIAL id);
+	//   DELETE /:id        → remove a sender + any linked credential (:id = SENDER id).
+	// The :id space differs by route: the SMTP credential edit pair carries credential
+	// ids, while PUT /:id/default and DELETE /:id carry senders-directory ids. Distinct
+	// from the legacy /send-email/senders (raw SMTP-credential list for that picker).
 	snd := api.Group("/senders", authMw)
 	snd.Get("/", senderslisthttp.Handler(senderslist.UseCase{Repo: sendersRepo}))
-	snd.Post("/test-and-add", auditAction(auditWriter, "sender.add"), testandaddhttp.Handler(testandadd.UseCase{Repo: smtpCredRepo, Tester: smtpSvc, Directory: sendersRepo}))
-	snd.Get("/:id", smtpgethttp.Handler(smtpget.UseCase{Repo: smtpCredRepo}))
-	snd.Put("/:id", auditAction(auditWriter, "sender.update"), smtpupdatehttp.Handler(smtpupdate.UseCase{Repo: smtpCredRepo, Tester: smtpSvc}))
+	snd.Post("/test-and-add", adminOnly, auditAction(auditWriter, "sender.add"), testandaddhttp.Handler(testandadd.UseCase{Repo: smtpCredRepo, Tester: smtpSvc, Directory: sendersRepo}))
+	snd.Post("/", adminOnly, auditAction(auditWriter, "sender.add"), sendersaddhttp.Handler(sendersadd.UseCase{Manager: sendersRepo}))
+	snd.Put("/:id/default", adminOnly, auditAction(auditWriter, "sender.set_default"), senderssetdefaulthttp.Handler(senderssetdefault.UseCase{Manager: sendersRepo}))
+	snd.Get("/:id", adminOnly, smtpgethttp.Handler(smtpget.UseCase{Repo: smtpCredRepo}))
+	snd.Put("/:id", adminOnly, auditAction(auditWriter, "sender.update"), smtpupdatehttp.Handler(smtpupdate.UseCase{Repo: smtpCredRepo, Tester: smtpSvc}))
+	snd.Delete("/:id", adminOnly, auditAction(auditWriter, "sender.delete"), sendersdeletehttp.Handler(sendersdelete.UseCase{Manager: sendersRepo}))
 
-	// ── Campaigns — authenticated. Paths mirror the original /api/v1/campaigns
-	// group: a paginated list + a single fetch (no ownership check, legacy parity).
+	// ── Campaigns — authenticated. A paginated list + a single fetch.
 	camp := api.Group("/campaigns", authMw)
 	camp.Get("/", campaignlisthttp.Handler(campaignlist.UseCase{Repo: campaignRepo}))
 	camp.Get("/:id", campaigngethttp.Handler(campaignget.UseCase{Repo: campaignRepo}))
 
-	// ── Send-email — authenticated. Paths mirror the original /api/v1/send-email
-	// group. The dispatch use-case is the producer half of the send pipeline; the
-	// worker runtime is the consumer. (Legacy per-route dispatch rate limiting is
-	// deferred with the rest of the rate-limit middleware.)
+	// ── Send-email — authenticated. The dispatch use-case is the producer half of
+	// the send pipeline; the worker runtime is the consumer.
 	// authMw is applied PER-ROUTE here, NOT at the group level. The SSE progress
 	// stream (/api/v1/send-email/stream/:job_id) is registered on the bare app with
 	// its own ?token= sseTokenAuth, but it lives under this same /send-email prefix —
@@ -490,58 +433,19 @@ func Setup(app *fiber.App, d Deps) {
 	// header). Keeping authMw per-route lets the stream bypass the bearer check.
 	se := api.Group("/send-email")
 	se.Get("/senders", authMw, listsendershttp.Handler(listsenders.UseCase{Senders: smtpCredRepo}))
-	// Taxpayer audience-builder: filter options for the dropdowns, then resolve a
-	// (office multi-select / state / TIN / free-text) filter into recipients. Reads
-	// the local taxpayer cache — no cross-DB hit on the request path.
-	se.Get("/taxpayer-filters", authMw, taxpayerfiltershttp.Handler(taxpayerfilters.UseCase{Taxpayers: taxpayerRepo}))
-	se.Get("/taxpayers", authMw, resolvetaxpayershttp.Handler(resolvetaxpayers.UseCase{Taxpayers: taxpayerRepo}))
-	se.Post("/taxpayers/by-taxids", authMw, resolvebytaxidshttp.Handler(resolvebytaxids.UseCase{Taxpayers: taxpayerRepo}))
 	se.Post("/upload-attachments", authMw, uploadattachmentshttp.Handler(
 		uploadattachments.UseCase{Store: d.Store, Attachments: attachmentRepo},
 		d.Cfg.Attachment.MaxSizeBytes, d.Cfg.Attachment.MaxCount,
 	))
 	se.Post("/dispatch", authMw, auditAction(auditWriter, "send.dispatch"), dispatchhttp.Handler(dispatch.UseCase{
 		Senders:     smtpCredRepo,
+		Directory:   sendersRepo,
 		Campaigns:   campaignRepo,
 		Attachments: attachmentRepo,
 		EmailLogs:   emailLogRepo,
 		Queue:       d.Queue,
 		Tracker:     trackingSvc,
-		Contacts:    recentlyContactedRepo,
 	}))
-
-	// ── CRM — authenticated. The mini-CRM for NRS customer service: a searchable
-	// contact book with note threads + an activity timeline. Mutating routes are
-	// audited; contact/note writes also feed the activity recorder.
-	crm := api.Group("/crm", authMw)
-	crm.Get("/contacts", contactslisthttp.Handler(contactslist.UseCase{Repo: contactRepo}))
-	crm.Post("/contacts", auditAction(auditWriter, "contact.create"), contactscreatehttp.Handler(contactscreate.UseCase{Repo: contactRepo, Activity: activityRepo}))
-	crm.Post("/contacts/import", auditAction(auditWriter, "contact.import"), contactsimporthttp.Handler(contactsimport.UseCase{Repo: contactRepo}))
-	crm.Get("/contacts/:id", contactsgethttp.Handler(contactsget.UseCase{Repo: contactRepo}))
-	crm.Put("/contacts/:id", auditAction(auditWriter, "contact.update"), contactsupdatehttp.Handler(contactsupdate.UseCase{Repo: contactRepo, Activity: activityRepo}))
-	crm.Delete("/contacts/:id", auditAction(auditWriter, "contact.delete"), contactsremovehttp.Handler(contactsremove.UseCase{Repo: contactRepo}))
-	// Consultants: the locally-managed directory companion to the synced taxpayer roll.
-	crm.Get("/consultants", consultantslisthttp.Handler(consultantslist.UseCase{Repo: consultantRepo}))
-	crm.Post("/consultants", auditAction(auditWriter, "consultant.create"), consultantscreatehttp.Handler(consultantscreate.UseCase{Repo: consultantRepo}))
-	// Directory: the unified read-only contacts view (taxpayer roll ∪ consultants).
-	crm.Get("/directory", directorylisthttp.Handler(directorylist.UseCase{Repo: directoryRepo}))
-	crm.Get("/contacts/:id/notes", noteslisthttp.Handler(noteslist.UseCase{Repo: noteRepo}))
-	crm.Post("/contacts/:id/notes", auditAction(auditWriter, "note.create"), notescreatehttp.Handler(notescreate.UseCase{Repo: noteRepo, Activity: activityRepo}))
-	crm.Get("/contacts/:id/activity", activitylisthttp.Handler(activitylist.UseCase{Reader: activityRepo}))
-	crm.Delete("/notes/:id", auditAction(auditWriter, "note.delete"), notesremovehttp.Handler(notesremove.UseCase{Repo: noteRepo}))
-
-	// ── Support desk — authenticated. Customer-service ticketing with SLA stamps,
-	// reference numbers, and per-ticket comment threads (internal notes filtered).
-	// The /tickets/stats queue-summary is a static path, so it MUST register ahead
-	// of /tickets/:id; likewise /tickets/:id/comments sits under the param route.
-	sup := api.Group("/support", authMw)
-	sup.Get("/tickets/stats", ticketsstathttp.Handler(ticketsstats.UseCase{Repo: ticketRepo}))
-	sup.Get("/tickets", ticketslisthttp.Handler(ticketslist.UseCase{Repo: ticketRepo}))
-	sup.Post("/tickets", auditAction(auditWriter, "ticket.create"), ticketscreatehttp.Handler(ticketscreate.UseCase{Repo: ticketRepo, Activity: activityRepo}))
-	sup.Get("/tickets/:id", ticketsgethttp.Handler(ticketsget.UseCase{Repo: ticketRepo}))
-	sup.Put("/tickets/:id", auditAction(auditWriter, "ticket.update"), ticketsupdatehttp.Handler(ticketsupdate.UseCase{Repo: ticketRepo, Activity: activityRepo}))
-	sup.Get("/tickets/:id/comments", commentslisthttp.Handler(commentslist.UseCase{Repo: ticketCommentRepo}))
-	sup.Post("/tickets/:id/comments", auditAction(auditWriter, "comment.create"), commentscreatehttp.Handler(commentscreate.UseCase{Repo: ticketCommentRepo}))
 
 	// ── Multi-channel send (SMS/RCS) — authenticated. The producer half of the
 	// message pipeline: dispatch fans out one MessageJob per recipient onto the
@@ -556,27 +460,21 @@ func Setup(app *fiber.App, d Deps) {
 	}))
 	api.Get("/messages", authMw, sendmessageshttp.Handler(sendmessages.UseCase{Logs: messageLogRepo}))
 
-	// ── Channel settings — authenticated. A read-only probe the settings page uses
-	// to show which transports are configured (SMTP is always on; Mailgun/SMS/RCS
-	// depend on env). Pure config read, no DB round-trip.
-	api.Get("/settings/channels", authMw, func(c *fiber.Ctx) error {
-		return utils.SendSuccess(c, fiber.Map{
-			"email": fiber.Map{"smtp": true, "mailgun": d.Cfg.Mailgun.APIKey != "" && d.Cfg.Mailgun.Domain != ""},
-			"sms":   fiber.Map{"configured": d.Cfg.SMS.APIURL != ""},
-			"rcs":   fiber.Map{"configured": d.Cfg.RCS.APIURL != ""},
-		})
-	})
-
 	// ── Audit trail — superadmin-only oversight view of every recorded action.
 	// The mutating routes above feed this through auditAction; here it is read
 	// back, newest-first, filterable by action prefix + actor.
-	api.Get("/audit", authMw, auth.RequireSuperAdmin(),
+	api.Get("/audit", authMw, adminOnly,
 		auditlisthttp.Handler(auditlist.UseCase{Repo: auditRepo}))
 
-	// ── Recently contacted — each user's own newest-first contact history,
-	// maintained by the dispatch path. Authenticated; scoped to the caller.
-	api.Get("/recently-contacted", authMw,
-		recentlycontactedlisthttp.Handler(recentlycontactedlist.UseCase{Repo: recentlyContactedRepo}))
+	// ── User management — superadmin-only (the whole group is gated). The roster
+	// doubles as the SSO allow-list: only a registered email may sign in, so adding a
+	// user here is what grants access. PUT /:id/role promotes/demotes (is_superadmin),
+	// DELETE /:id is a soft remove (row kept for audit). All four feed the audit trail.
+	usr := api.Group("/users", authMw, adminOnly)
+	usr.Get("/", userslisthttp.Handler(userslist.UseCase{Manager: userRepo}))
+	usr.Post("/", auditAction(auditWriter, "user.add"), usersaddhttp.Handler(usersadd.UseCase{Manager: userRepo}))
+	usr.Put("/:id/role", auditAction(auditWriter, "user.set_role"), userssetrolehttp.Handler(userssetrole.UseCase{Manager: userRepo}))
+	usr.Delete("/:id", auditAction(auditWriter, "user.remove"), usersremovehttp.Handler(usersremove.UseCase{Manager: userRepo}))
 
 	// ── SSE stream — registered on the bare app (NOT the bearer-auth group):
 	// EventSource can't send an Authorization header, so the token rides as a
@@ -588,30 +486,29 @@ func Setup(app *fiber.App, d Deps) {
 	app.Get("/track-email/open", tracking.OpenHandler(trackingSvc))
 	app.Get("/track-email/click", tracking.ClickHandler(trackingSvc))
 
-	// ── Page routes (no server-side auth — JS handles 401 → redirect to /login).
-	// Verbatim from the legacy server: the binary runs with CWD=/app and the
-	// frontend/ tree is copied alongside it (see Dockerfile), so the same relative
-	// "./frontend/..." paths resolve. Paired with the app.Static("/static",
-	// "./frontend") mount in main.go, this keeps the backend serving the UI exactly
-	// as before the runtime split.
+	// ── Page routes ───────────────────────────────────────────────────────────
+	// Open pages serve their shell to anyone and let the page JS handle 401 →
+	// redirect to /login (the shells hold no secrets; data is Bearer-gated). Admin
+	// pages, however, are gated HERE with adminPage so a non-admin can't open them
+	// by typing the URL — the nav link is hidden client-side, but that only stops
+	// discovery, not direct navigation. adminPage reads the access token from the
+	// cookie the frontend mirrors (a navigation carries no Authorization header) and
+	// redirects: signed-out → /login, signed-in-non-admin → /.
+	// The binary runs with CWD=/app and the frontend/ tree is copied alongside it,
+	// so the same relative "./frontend/..." paths resolve. Paired with the
+	// app.Static("/static", "./frontend") mount in main.go, this keeps the backend
+	// serving the UI.
+	adminPage := auth.RequireSuperAdminPage(jwtSvc)
 	app.Get("/login", func(c *fiber.Ctx) error { return c.SendFile("./frontend/login/index.html") })
 	app.Get("/", func(c *fiber.Ctx) error { return c.SendFile("./frontend/dashboard/index.html") })
-	app.Get("/saved-templates", func(c *fiber.Ctx) error { return c.SendFile("./frontend/saved-templates/index.html") })
 	app.Get("/send-email", func(c *fiber.Ctx) error { return c.SendFile("./frontend/send-email/index.html") })
-	app.Get("/past-emails", func(c *fiber.Ctx) error { return c.SendFile("./frontend/past-emails/index.html") })
-	app.Get("/email-deliverability", func(c *fiber.Ctx) error { return c.SendFile("./frontend/email-deliverability/index.html") })
-	// New surfaces: the mini-CRM, the support desk, the multi-channel composer, and
-	// the channel-settings page. Same CWD-relative serving as the legacy pages above.
-	app.Get("/contacts", func(c *fiber.Ctx) error { return c.SendFile("./frontend/contacts/index.html") })
-	app.Get("/tickets", func(c *fiber.Ctx) error { return c.SendFile("./frontend/tickets/index.html") })
-	app.Get("/settings", func(c *fiber.Ctx) error { return c.SendFile("./frontend/settings/index.html") })
-	// Office-scoped read surfaces for Taxpayer Services: the unified multi-channel
-	// senders directory and each caller's recently-contacted history. Both fetch
-	// coverage-scoped data client-side; same CWD-relative serving as above.
-	app.Get("/senders", func(c *fiber.Ctx) error { return c.SendFile("./frontend/senders/index.html") })
-	app.Get("/recently-contacted", func(c *fiber.Ctx) error { return c.SendFile("./frontend/recently-contacted/index.html") })
+	app.Get("/past-campaigns", func(c *fiber.Ctx) error { return c.SendFile("./frontend/past-campaigns/index.html") })
+	app.Get("/email-deliverability", adminPage, func(c *fiber.Ctx) error { return c.SendFile("./frontend/email-deliverability/index.html") })
+	app.Get("/senders", adminPage, func(c *fiber.Ctx) error { return c.SendFile("./frontend/senders/index.html") })
+	app.Get("/users", adminPage, func(c *fiber.Ctx) error { return c.SendFile("./frontend/users/index.html") })
+	app.Get("/audit", adminPage, func(c *fiber.Ctx) error { return c.SendFile("./frontend/audit/index.html") })
 
-	// Favicon — served from the globals asset bundle, verbatim from legacy.
+	// Favicon — served from the globals asset bundle.
 	app.Get("/favicon.ico", func(c *fiber.Ctx) error {
 		return c.SendFile("./frontend/globals/assets/favicon.ico")
 	})
@@ -653,7 +550,6 @@ func sseTokenAuth(jwtSvc *jwt_service.Service, devMode bool) fiber.Handler {
 			cl.Rank, cl.IsHead, cl.Unit, cl.TaxOffice,
 			cl.IsSuperAdmin,
 		)
-		useclaims.SetScope(c, cl)
 		return c.Next()
 	}
 }
@@ -674,6 +570,7 @@ func auditAction(w ports.AuditWriter, action string) fiber.Handler {
 			}
 			w.Write(c.UserContext(), ports.AuditEntry{
 				ActorID:  utils.GetUserID(c),
+				ActorIR:  utils.GetUserIRNo(c),
 				ActorTag: auditActorTag(c),
 				Action:   action,
 				Target:   target,

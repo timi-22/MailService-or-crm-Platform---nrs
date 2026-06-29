@@ -63,19 +63,15 @@ func deletedKey(userID string) string  { return "user:deleted:" + userID }
 // when the access token expires.
 func (m *Manager) Issue(ctx context.Context, user domain.User) (access, refresh string, expiresAt time.Time, err error) {
 	at, rt, err := m.jwt.GenerateTokenPair(claims.Claims{
-		UserID:          user.ID,
-		Name:            user.Name,
-		Email:           user.Email,
-		IRNumber:        user.IRNumber,
-		Rank:            user.Rank,
-		IsHead:          user.IsHead,
-		Unit:            user.Unit,
-		TaxOffice:       user.TaxOffice,
-		OfficeID:        user.OfficeID,
-		OfficeName:      user.OfficeName,
-		Coverage:        user.OfficeCoverage,
-		RegionalOffices: user.RegionalOffices,
-		IsSuperAdmin:    user.IsSuperAdmin,
+		UserID:       user.ID,
+		Name:         user.Name,
+		Email:        user.Email,
+		IRNumber:     user.IRNumber,
+		Rank:         user.Rank,
+		IsHead:       user.IsHead,
+		Unit:         user.Unit,
+		TaxOffice:    user.TaxOffice,
+		IsSuperAdmin: user.IsSuperAdmin,
 	})
 	if err != nil {
 		return "", "", time.Time{}, err

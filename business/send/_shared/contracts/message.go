@@ -43,9 +43,11 @@ type MessageQueue interface {
 // rows. Dispatch creates one row per recipient (status "queued"); the worker
 // updates it as the gateway reports back.
 type MessageLogRepo interface {
-	// Create inserts a new message-log row, writing the minted id + timestamps
-	// back into l.
-	Create(ctx context.Context, l *models.MessageLog) error
+	// CreateBatch bulk-inserts one chunk of queued message-log rows (the dispatch
+	// producer feeds it ≤20,000 at a time), minting each row's id back onto the
+	// slice element. The adapter sub-batches the INSERT to respect the database's
+	// per-statement parameter limit.
+	CreateBatch(ctx context.Context, logs []*models.MessageLog) error
 
 	// RecordResult updates a row after a send attempt: terminal status, the
 	// gateway's message id, segment count, the failed flag and any error reason.

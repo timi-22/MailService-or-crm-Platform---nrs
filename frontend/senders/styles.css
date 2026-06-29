@@ -1,385 +1,69 @@
 /* ============================================================
-   senders/styles.css — E-mailing Client Senders Directory
-   Reuses the global design tokens (globals/global.css) so the page
-   tracks light/dark themes automatically.
+   senders/styles.css  —  NRS Campaign Tool Senders admin page
+   Page-specific only; global tokens + components come from global.css.
    ============================================================ */
 
-/* ── Page header ──────────────────────────────────────────────── */
-.sd-page-header {
-    padding: var(--sp-8) 0 var(--sp-6);
-    border-bottom: 1px solid var(--border-color);
-    /* transparent so the global ambient mesh shows through the top band */
-}
-.sd-eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.6rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.18em;
-    color: var(--ms-red);
-}
-.sd-page-header h1 {
-    margin: var(--sp-2) 0 var(--sp-1);
-    font-size: 1.6rem;
-    font-weight: 700;
-    color: var(--text-primary);
-}
-.sd-page-header p {
-    margin: 0;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-}
-.sd-header-inner {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--sp-4);
-    flex-wrap: wrap;
-}
+/* ── Page entrance ──────────────────────────────────────────────────── */
+.ms-page-head  { animation: msFadeUp 0.35s ease both; }
+.snd-toolbar   { animation: msFadeUp 0.35s ease 0.06s both; }
+.snd-table-area { animation: msFadeUp 0.35s ease 0.12s both; }
 
-/* ── Buttons ──────────────────────────────────────────────────── */
-.sd-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-2);
-    padding: 0.5rem 1rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    border-radius: 8px;
-    border: 1px solid transparent;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
-}
-.sd-btn--primary { background: var(--ms-red); color: #fff; }
-.sd-btn--primary:hover { background: var(--ms-red-hover); }
-.sd-btn--primary:disabled { opacity: 0.6; cursor: default; }
-.sd-btn--ghost {
-    background: transparent;
-    color: var(--text-secondary);
-    border-color: var(--border-color);
-}
-.sd-btn--ghost:hover { color: var(--text-primary); background: var(--bg-secondary); }
-.sd-btn--edit {
-    padding: 0.3rem 0.7rem;
-    font-size: 0.72rem;
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    border-color: var(--border-color);
-}
-.sd-btn--edit:hover { border-color: var(--ms-red); color: var(--ms-red); }
-.sd-btn__spinner {
-    width: 13px; height: 13px;
-    border: 2px solid rgba(255, 255, 255, 0.5);
-    border-top-color: #fff;
-    border-radius: 50%;
-    animation: sd-spin 0.7s linear infinite;
-    display: inline-block;
-}
-.sd-actions-col { text-align: right; white-space: nowrap; }
+/* ── Sender address cell ────────────────────────────────────────────── */
+.snd-addr       { font-size: 0.82rem; font-weight: 600; color: var(--text-primary); }
+.snd-addr-sub   { font-size: 0.7rem;  color: var(--text-muted); margin-top: 1px; }
 
-/* ── Filter bar ───────────────────────────────────────────────── */
-.sd-filters {
-    position: sticky;
-    top: var(--nav-height);
-    z-index: 5;
-    /* glassy so the ambient mesh shows through this sticky band */
-    background: rgba(255, 255, 255, 0.82);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border-color);
-    padding: var(--sp-3) 0;
-    transition: background 0.3s;
-}
-[data-theme="dark"] .sd-filters { background: rgba(15, 16, 18, 0.82); }
-.sd-filters__inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-4);
-    flex-wrap: wrap;
-}
-.sd-tabs {
-    display: inline-flex;
-    gap: var(--sp-1);
-    background: var(--bg-tertiary);
-    padding: 3px;
-    border-radius: 9px;
-}
-.sd-tab {
-    border: none;
-    background: transparent;
-    padding: 0.42rem 0.95rem;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    border-radius: 7px;
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-}
-.sd-tab:hover { color: var(--text-primary); }
-.sd-tab.active {
-    background: var(--bg-primary);
-    color: var(--ms-red);
-    box-shadow: var(--shadow-xs);
-}
-.sd-filter-group {
+/* ── SMTP test-in-flight note in modal ──────────────────────────────── */
+.snd-test-note {
     display: flex;
     align-items: center;
     gap: var(--sp-2);
-}
-.sd-filter-label {
-    font-family: var(--font-mono);
-    font-size: 0.58rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--text-muted);
-    white-space: nowrap;
-}
-.sd-select {
-    padding: 0.42rem 0.75rem;
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-md);
+    background: var(--color-info-bg);
+    border: 1px solid rgba(37,99,235,0.2);
+    color: var(--color-info);
     font-size: 0.78rem;
-    color: var(--text-primary);
-    background: var(--input-bg);
-    border: 1px solid var(--input-border);
-    border-radius: 7px;
-    transition: border-color 0.15s;
+    font-weight: 500;
 }
-.sd-select:focus { outline: none; border-color: var(--input-focus); }
-
-/* ── Content ──────────────────────────────────────────────────── */
-.sd-content { padding: var(--sp-6) 0 var(--sp-12); }
-.sd-section-head {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    margin-bottom: var(--sp-4);
-}
-.sd-section-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--text-muted);
-}
-.sd-section-line { flex: 1; height: 1px; background: var(--border-color); }
-.sd-section-count { font-size: 0.75rem; color: var(--text-muted); }
-
-/* ── Table ────────────────────────────────────────────────────── */
-.sd-table-wrap {
-    overflow-x: auto;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
-}
-.sd-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-.sd-table thead th {
-    text-align: left;
-    padding: 0.7rem 0.9rem;
-    font-family: var(--font-mono);
-    font-size: 0.6rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-muted);
-    background: var(--bg-secondary);
-    border-bottom: 1px solid var(--border-color);
-    white-space: nowrap;
-}
-.sd-table tbody td {
-    padding: 0.65rem 0.9rem;
-    border-bottom: 1px solid var(--border-color);
-    color: var(--text-secondary);
-    vertical-align: middle;
-}
-.sd-table tbody tr:last-child td { border-bottom: none; }
-.sd-table tbody tr:hover { background: var(--bg-secondary); }
-.sd-strong { color: var(--text-primary); font-weight: 600; }
-.sd-mono { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-primary); }
-.sd-num { text-align: right; font-variant-numeric: tabular-nums; }
-
-/* ── Badges / status ──────────────────────────────────────────── */
-.sd-badge {
-    display: inline-block;
-    padding: 0.12rem 0.5rem;
-    font-size: 0.66rem;
-    font-weight: 700;
-    border-radius: 999px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    background: var(--bg-tertiary);
-    color: var(--text-secondary);
-}
-.sd-badge--email { background: #fef2f2; color: #b91c1c; }
-.sd-badge--sms   { background: #ecfdf5; color: #047857; }
-.sd-badge--rcs   { background: #eef2ff; color: #4338ca; }
-.sd-default {
-    display: inline-block;
-    padding: 0.1rem 0.45rem;
-    font-size: 0.64rem;
-    font-weight: 700;
-    border-radius: 5px;
-    background: var(--ms-red-light);
-    color: var(--ms-red);
-    border: 1px solid var(--ms-red-border);
-}
-.sd-status {
-    display: inline-block;
-    padding: 0.1rem 0.5rem;
-    font-size: 0.66rem;
-    font-weight: 600;
-    border-radius: 999px;
-    text-transform: capitalize;
-}
-.sd-status--active   { background: #ecfdf5; color: #047857; }
-.sd-status--disabled { background: #f3f4f6; color: #6b7280; }
-
-/* ── Loading / empty ──────────────────────────────────────────── */
-.sd-loading {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--sp-3);
-    padding: var(--sp-12) 0;
-    color: var(--text-muted);
-    font-size: 0.85rem;
-}
-.sd-spinner {
-    width: 18px; height: 18px;
-    border: 2px solid var(--border-strong);
-    border-top-color: var(--ms-red);
-    border-radius: 50%;
-    animation: sd-spin 0.7s linear infinite;
-}
-@keyframes sd-spin { to { transform: rotate(360deg); } }
-.sd-empty {
-    padding: var(--sp-12) 0;
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 0.9rem;
+.snd-test-note .ms-spinner {
+    width: 14px; height: 14px;
+    border-width: 2px;
+    border-color: rgba(37,99,235,0.25);
+    border-top-color: var(--color-info);
+    flex-shrink: 0;
 }
 
-/* ── Add / Edit modal ─────────────────────────────────────────── */
-.sd-modal-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 2000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--sp-4);
-    background: rgba(0, 0, 0, 0.5);
-}
-.sd-modal {
-    width: 100%;
-    max-width: 480px;
-    max-height: 90vh;
-    overflow-y: auto;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-lg);
-}
-.sd-modal__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--sp-4) var(--sp-5);
-    border-bottom: 1px solid var(--border-color);
-}
-.sd-modal__title {
-    margin: 0;
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--text-primary);
-}
-.sd-modal__close {
-    border: none;
-    background: transparent;
-    font-size: 1.5rem;
-    line-height: 1;
-    cursor: pointer;
-    color: var(--text-muted);
-}
-.sd-modal__close:hover { color: var(--text-primary); }
-
-.sd-modal__channels {
-    display: flex;
-    gap: var(--sp-2);
-    padding: var(--sp-4) var(--sp-5) 0;
-}
-.sd-chan {
-    flex: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    padding: 0.5rem;
+/* ── SMTP-failed banner inside modal ────────────────────────────────── */
+.snd-modal-err {
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-md);
+    background: var(--color-error-bg);
+    border: 1px solid rgba(220,38,38,0.2);
+    color: var(--color-error);
     font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    cursor: pointer;
-}
-.sd-chan.active {
-    color: var(--ms-red);
-    background: var(--ms-red-light);
-    border-color: var(--ms-red-border);
-}
-.sd-chan:disabled { opacity: 0.55; cursor: not-allowed; }
-.sd-soon {
-    font-size: 0.55rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    padding: 0.05rem 0.3rem;
-    border-radius: 4px;
-    background: var(--bg-tertiary);
-    color: var(--text-muted);
+    line-height: 1.5;
 }
 
-.sd-modal__form {
+/* ── Modal form grid ────────────────────────────────────────────────── */
+.snd-form-grid {
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
-    padding: var(--sp-5);
 }
-.sd-field { display: flex; flex-direction: column; gap: var(--sp-1); }
-.sd-field-row { display: flex; gap: var(--sp-3); }
-.sd-field-row .sd-field { flex: 1; }
-.sd-field__label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-}
-.sd-field__input {
-    padding: 0.55rem 0.7rem;
-    font-size: 0.82rem;
-    color: var(--text-primary);
-    background: var(--input-bg);
-    border: 1px solid var(--input-border);
-    border-radius: 7px;
-    transition: border-color 0.15s;
-}
-.sd-field__input:focus { outline: none; border-color: var(--input-focus); }
-.sd-field__input:disabled { opacity: 0.6; }
-.sd-field__hint { font-size: 0.68rem; color: var(--text-muted); }
-.sd-modal__error {
-    padding: 0.5rem 0.75rem;
-    font-size: 0.75rem;
-    border-radius: 7px;
-    background: #fef2f2;
-    color: #b91c1c;
-    border: 1px solid #fecaca;
-}
-.sd-modal__actions {
-    display: flex;
-    justify-content: flex-end;
+.snd-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: var(--sp-3);
-    margin-top: var(--sp-2);
 }
+@media (max-width: 480px) { .snd-form-row { grid-template-columns: 1fr; } }
+
+/* ── Picker row (channel + provider selects at top of modal) ─────────── */
+.snd-picker {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-3);
+    padding-bottom: var(--sp-4);
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: var(--sp-1);
+}
+@media (max-width: 480px) { .snd-picker { grid-template-columns: 1fr; } }

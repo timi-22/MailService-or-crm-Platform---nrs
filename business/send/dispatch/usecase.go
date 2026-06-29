@@ -1,11 +1,11 @@
 // Package dispatch is the fan-out use-case behind POST /api/v1/send-email/dispatch.
-// It is the producer half of the send pipeline: it creates the Campaign, resolves
-// any attachment refs, writes one queued EmailLog row per recipient (the subject and
-// body personalised from that recipient's taxpayer fields, then tracking-injected)
-// and publishes one EmailJob per recipient to the queue. It returns immediately with
-// the job id + SSE URL; the worker performs the actual SMTP send asynchronously and
-// reports progress over SSE. A send may be scheduled: when ScheduledAt is in the
-// future the jobs are published with a broker delay so first delivery happens then.
+// It is the producer half of the send pipeline: it creates the Campaign, resolves any
+// attachment refs, writes one queued EmailLog row per recipient (the composer's final
+// subject/body, tracking-injected) and publishes one EmailJob per recipient to the
+// queue. It returns immediately with the job id + SSE URL; the worker performs the
+// actual SMTP send asynchronously and reports progress over SSE. A send may be
+// scheduled: when ScheduledAt is in the future the jobs are published with a broker
+// delay so first delivery happens then.
 package dispatch
 
 import (
@@ -14,7 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"email-service-app/business/_cores/mergevars"
 	"email-service-app/business/_cores/models"
 	"email-service-app/business/send/_shared/contracts"
 )
@@ -24,14 +23,20 @@ import (
 // value (ceiling ≈ 24.8 days); 14 days stays comfortably under that with headroom.
 const MaxScheduleDelay = 14 * 24 * time.Hour
 
+// dispatchBatchSize is the chunk in which recipients are written to the DB and
+// queued (README §2). Processing the audience one batch at a time bounds peak memory
+// to a single batch of log rows + jobs, so a send with no cap on recipient count
+// never materialises the whole audience at once.
+const dispatchBatchSize = 20000
+
 type UseCase struct {
 	Senders     contracts.SenderRepo
+	Directory   contracts.SenderDirectory
 	Campaigns   contracts.CampaignRepo
 	Attachments contracts.AttachmentRepo
 	EmailLogs   contracts.EmailLogRepo
 	Queue       contracts.EmailQueue
 	Tracker     contracts.Tracker
-	Contacts    contracts.RecentlyContactedRepo
 }
 
 func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
@@ -47,10 +52,6 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 	replyTo := in.ReplyTo
 	if replyTo == "" {
 		replyTo = in.SenderAddress
-	}
-	recipientType := in.RecipientType
-	if recipientType == "" {
-		recipientType = models.RecipientTaxpayer
 	}
 
 	// Resolve the schedule delay up front so an out-of-range schedule fails the whole
@@ -68,27 +69,32 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 
 	// Keep only recipients with a real address: campaign.Total must equal the number
 	// of jobs actually published, or AdvanceProgress never reaches "done".
-	recipients := make([]models.Taxpayer, 0, len(in.Recipients))
-	for _, tp := range in.Recipients {
-		if strings.TrimSpace(tp.Email) != "" {
-			recipients = append(recipients, tp)
+	recipients := make([]Recipient, 0, len(in.Recipients))
+	for _, r := range in.Recipients {
+		if strings.TrimSpace(r.Email) != "" {
+			recipients = append(recipients, r)
 		}
 	}
 	total := len(recipients)
 
-	// Resolve SMTP credential (nil in dev/mock mode — the worker tolerates that).
-	var cred *models.SmtpCredential
-	if in.SenderID != "" {
-		cred, _ = uc.Senders.FindBySenderID(ctx, in.SenderID)
+	// Resolve the SMTP credential to send through. The compose picker names a
+	// senders-directory id (senders.id); its credential_id points at the
+	// smtp_credentials row that holds the real server config. When no sender is
+	// named (or it no longer resolves), fall back to the default email sender.
+	// A send with no resolvable SMTP server is a hard error — mock sending is gone,
+	// so we refuse rather than fabricate a delivery.
+	cred, rerr := uc.resolveCredential(ctx, in.SenderID)
+	if rerr != nil {
+		return Output{}, rerr
 	}
 
 	now := time.Now()
 	campaign := &models.Campaign{
 		UserID:        in.UserID,
-		OfficeID:      in.OfficeID,
 		SenderAddress: in.SenderAddress,
 		ReplyTo:       replyTo,
-		Subject:       in.Subject, // the pre-merge TEMPLATE; the per-recipient merge lives on each log
+		Tag:           in.Tag,
+		Subject:       in.Subject,
 		Body:          in.Body,
 		Mode:          mode,
 		JobID:         jobID,
@@ -128,80 +134,80 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 		_ = uc.Campaigns.SetHasAttachment(ctx, campaign.ID, true)
 	}
 
-	// One queued EmailLog row + one published job per recipient. The subject and body
-	// are personalised from this taxpayer's fields via the shared mergevars registry,
-	// so the named @name … @controller tokens resolve identically to what the
-	// preview advertised. The personalised body is stored on the log (the exact message sent)
-	// and the template stays on the campaign.
-	for _, tp := range recipients {
-		toEmail := strings.TrimSpace(tp.Email)
-
-		subj := mergevars.Apply(in.Subject, tp)
-		body := mergevars.Apply(in.Body, tp)
-
-		logRow := &models.EmailLog{
-			CampaignID:    campaign.ID,
-			UserID:        in.UserID,
-			OfficeID:      in.OfficeID,
-			FromAddress:   in.SenderAddress,
-			ReplyTo:       replyTo,
-			ToAddress:     toEmail,
-			Subject:       subj,
-			Body:          body,
-			HasAttachment: hasAttachment,
-			Status:        models.EmailStatusQueued,
+	// Recipients are written to the DB and queued in batches of dispatchBatchSize: for
+	// each chunk we bulk-insert the queued EmailLog rows, then publish one job per row.
+	// The composer's final subject/body are stored verbatim on every log (the exact
+	// message sent) and once on the campaign; only the per-recipient tracking injection
+	// differs. A chunk whose bulk insert fails is skipped so the rest still ship.
+	for start := 0; start < total; start += dispatchBatchSize {
+		end := start + dispatchBatchSize
+		if end > total {
+			end = total
 		}
+		chunk := recipients[start:end]
+
 		sentAt := time.Now()
-		logRow.SentAt = &sentAt
-		if err := uc.EmailLogs.Create(ctx, logRow); err != nil {
+		logs := make([]*models.EmailLog, len(chunk))
+		for i, r := range chunk {
+			logs[i] = &models.EmailLog{
+				CampaignID:    campaign.ID,
+				UserID:        in.UserID,
+				FromAddress:   in.SenderAddress,
+				ReplyTo:       replyTo,
+				ToAddress:     strings.TrimSpace(r.Email),
+				SerialNumber:  r.Serial,
+				Tag:           in.Tag,
+				Subject:       in.Subject,
+				Body:          in.Body,
+				HasAttachment: hasAttachment,
+				Status:        models.EmailStatusQueued,
+				SentAt:        &sentAt,
+			}
+		}
+		if err := uc.EmailLogs.CreateBatch(ctx, logs); err != nil {
 			continue
 		}
 
-		// Maintain the recently_contacted aggregate in lock-step with email_logs: one
-		// upsert per recipient that actually got a log row. The tax ID rides along so
-		// the contact card links back to the taxpayer. Best-effort — a failure here
-		// must never abort the send.
-		if uc.Contacts != nil {
-			_ = uc.Contacts.Touch(ctx, in.UserID, in.OfficeID, toEmail, strings.TrimSpace(tp.TaxpayerID))
-		}
+		for i, r := range chunk {
+			logRow := logs[i]
 
-		// Inject tracking AFTER the log row exists so we have its real id.
-		trackedBody := body
-		if uc.Tracker != nil {
-			trackedBody = uc.Tracker.InjectTracking(body, logRow.ID)
-		}
+			// Inject tracking AFTER the row exists so we have its real id.
+			trackedBody := in.Body
+			if uc.Tracker != nil {
+				trackedBody = uc.Tracker.InjectTracking(in.Body, logRow.ID)
+			}
 
-		job := contracts.EmailJob{
-			JobID:         jobID,
-			CampaignID:    campaign.ID,
-			EmailLogID:    logRow.ID,
-			ToEmail:       toEmail,
-			RecipientID:   tp.TaxpayerID,
-			RecipientType: recipientType,
-			FromEmail:     in.SenderAddress,
-			ReplyTo:       replyTo,
-			Subject:       subj,
-			HTMLBody:      trackedBody,
-			Attachments:   attachRefs,
-			CreatedAt:     time.Now(),
-			RetryCount:    0,
-			MaxRetries:    2,
-		}
-		if cred != nil {
-			job.FromName = cred.SenderName
-			job.SMTPServer = cred.MailServer
-			job.SMTPPort = cred.Port
-			job.SMTPUsername = cred.Username
-			job.SMTPPassword = cred.Password
-			job.TLSMode = cred.TLSMode
-		}
+			job := contracts.EmailJob{
+				JobID:         jobID,
+				CampaignID:    campaign.ID,
+				EmailLogID:    logRow.ID,
+				ToEmail:       logRow.ToAddress,
+				RecipientID:   r.Serial,
+				RecipientType: models.RecipientTaxpayer,
+				FromEmail:     in.SenderAddress,
+				ReplyTo:       replyTo,
+				Subject:       in.Subject,
+				HTMLBody:      trackedBody,
+				Attachments:   attachRefs,
+				CreatedAt:     time.Now(),
+				MaxRetries:    2,
+			}
+			if cred != nil {
+				job.FromName = cred.SenderName
+				job.SMTPServer = cred.MailServer
+				job.SMTPPort = cred.Port
+				job.SMTPUsername = cred.Username
+				job.SMTPPassword = cred.Password
+				job.TLSMode = cred.TLSMode
+			}
 
-		// Scheduled sends ride a broker delay so first delivery happens at ScheduledAt;
-		// immediate sends publish straight onto the main queue.
-		if scheduled {
-			_ = uc.Queue.PublishWithDelay(ctx, job, scheduleDelay)
-		} else {
-			_ = uc.Queue.Publish(ctx, job)
+			// Scheduled sends ride a broker delay so first delivery happens at
+			// ScheduledAt; immediate sends publish straight onto the main queue.
+			if scheduled {
+				_ = uc.Queue.PublishWithDelay(ctx, job, scheduleDelay)
+			} else {
+				_ = uc.Queue.Publish(ctx, job)
+			}
 		}
 	}
 
@@ -216,6 +222,50 @@ func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 		Scheduled:   scheduled,
 		ScheduledAt: in.ScheduledAt,
 	}, nil
+}
+
+// resolveCredential turns the dispatch's sender selection into the SMTP credential
+// to send through. It first tries the named directory sender, then the default
+// email sender; either path must yield a credential with a non-empty mail server.
+// A nil/serverless result is a hard error — there is no mock fallback.
+func (uc UseCase) resolveCredential(ctx context.Context, senderID string) (*models.SmtpCredential, error) {
+	if cred := uc.credentialFor(ctx, senderID); cred != nil {
+		return cred, nil
+	}
+	if uc.Directory != nil {
+		if snd, err := uc.Directory.DefaultEmailSender(ctx); err == nil {
+			if cred := uc.credentialBehind(ctx, snd); cred != nil {
+				return cred, nil
+			}
+		}
+	}
+	return nil, fmt.Errorf("no email sender with a configured SMTP server is available")
+}
+
+// credentialFor resolves the credential behind a named directory sender id, or nil
+// when the id is blank / unknown / unlinked / serverless.
+func (uc UseCase) credentialFor(ctx context.Context, senderID string) *models.SmtpCredential {
+	if senderID == "" || uc.Directory == nil {
+		return nil
+	}
+	snd, err := uc.Directory.Get(ctx, senderID)
+	if err != nil {
+		return nil
+	}
+	return uc.credentialBehind(ctx, snd)
+}
+
+// credentialBehind loads the SMTP credential a directory row points at, returning
+// nil unless it exists and carries a mail server.
+func (uc UseCase) credentialBehind(ctx context.Context, snd models.Sender) *models.SmtpCredential {
+	if snd.CredentialID == "" {
+		return nil
+	}
+	cred, _ := uc.Senders.FindBySenderID(ctx, snd.CredentialID)
+	if cred == nil || cred.MailServer == "" {
+		return nil
+	}
+	return cred
 }
 
 // toRef projects a stored attachment onto the queue-job reference carried to the

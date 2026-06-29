@@ -1,27 +1,46 @@
 /* ============================================================
-   authnav/styles.css  —  E-mailing Client authenticated navigation
+   authnav/styles.css  —  NRS Campaign Tool app chrome
+   Sticky top bar (brand · Workspace launcher · theme · user ·
+   sign-out) + a collapsible left section rail beneath it. The bar
+   is the primary chrome; the rail is the "additional" persistent
+   section nav, toggled from the bar's hamburger. Page content is
+   shifted by body padding so neither surface ever overlaps it.
    ============================================================ */
 
-/* ── Nav shell ─────────────────────────────────────────────────────── */
+:root {
+    --panel-w:       240px;
+    --panel-w-rail:  72px;
+}
+
+/* ── Body offsets (bar + rail are fixed; padding makes room) ───────── */
+body.ms-has-nav   { padding-top:  var(--nav-height); }
+body.ms-has-panel { padding-left: var(--panel-w); transition: padding-left var(--t-norm); }
+body.ms-has-panel.ms-panel-collapsed { padding-left: var(--panel-w-rail); }
+
+@media (max-width: 900px) {
+    body.ms-has-panel,
+    body.ms-has-panel.ms-panel-collapsed { padding-left: 0; }
+}
+@media print {
+    body.ms-has-nav   { padding-top:  0 !important; }
+    body.ms-has-panel { padding-left: 0 !important; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   TOP BAR
+   ════════════════════════════════════════════════════════════════════ */
 .ms-nav {
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-    width: 100%;
+    position: fixed;
+    top: 0; left: 0; right: 0;
     height: var(--nav-height);
+    z-index: 1100;
     background: var(--nav-bg);
     border-bottom: 1px solid var(--nav-border);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    transition:
-        background var(--t-norm),
-        border-color var(--t-norm),
-        box-shadow var(--t-norm);
+    transition: box-shadow var(--t-norm), background var(--t-norm), border-color var(--t-norm);
 }
-
-.ms-nav.ms-nav--scrolled {
-    box-shadow: var(--shadow-md);
-}
+.ms-nav.ms-nav--scrolled { box-shadow: var(--shadow-md); }
 
 .ms-nav__inner {
     height: 100%;
@@ -29,261 +48,218 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-4);
+    padding: 0 var(--sp-4);
 }
 
-/* ── Logo section ──────────────────────────────────────────────────── */
-.ms-nav__brand {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-4);
-    flex-shrink: 0;
-    text-decoration: none;
-    user-select: none;
-}
-
-.ms-nav__logo {
-    height: 2.4rem;
-    width: auto;
-    display: block;
-}
-
-.ms-nav__divider {
-    width: 1px;
-    height: 1.5rem;
-    background: var(--border-strong);
-    flex-shrink: 0;
-    opacity: 0.6;
-}
-
+.ms-nav__left  { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.ms-nav__brand { display: flex; align-items: center; gap: var(--sp-3); text-decoration: none; user-select: none; min-width: 0; }
+.ms-nav__logo  { height: 1.9rem; width: auto; display: block; flex-shrink: 0; }
+.ms-nav__divider { width: 1px; height: 1.4rem; background: var(--border-strong); opacity: 0.6; flex-shrink: 0; }
 .ms-nav__service-name {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--text-primary);
-    letter-spacing: -0.02em;
-    white-space: nowrap;
+    font-size: 0.95rem; font-weight: 700;
+    color: var(--text-primary); letter-spacing: -0.02em; white-space: nowrap;
 }
+.ms-nav__service-name span { color: var(--ms-red); }
 
-.ms-nav__service-name span {
-    color: var(--ms-red);
-}
+.ms-nav__actions { display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; }
 
-/* ── Right actions cluster ─────────────────────────────────────────── */
-.ms-nav__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    flex-shrink: 0;
-}
-
-/* ── Icon action button (the circle buttons) ───────────────────────── */
+/* ── Icon action button (circular) ─────────────────────────────────── */
 .ms-icon-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
+    display: flex; align-items: center; justify-content: center;
+    width: 2.25rem; height: 2.25rem;
     border-radius: var(--r-full);
     background: var(--btn-icon-bg);
     border: 1px solid var(--btn-icon-border);
     box-shadow: var(--btn-icon-shadow);
-    cursor: pointer;
     color: var(--text-secondary);
-    transition:
-        background var(--t-fast),
-        box-shadow var(--t-fast),
-        transform var(--t-fast),
-        color var(--t-fast);
-    flex-shrink: 0;
-    position: relative;
+    cursor: pointer; flex-shrink: 0; position: relative;
+    transition: background var(--t-fast), box-shadow var(--t-fast), color var(--t-fast), transform var(--t-fast);
 }
-
-.ms-icon-btn:hover {
-    background: var(--btn-icon-bg-hover);
-    box-shadow: var(--shadow-md);
-    color: var(--text-primary);
-}
-
-.ms-icon-btn:active {
-    transform: scale(0.94);
-}
-
-.ms-icon-btn svg {
-    width: 1.125rem;
-    height: 1.125rem;
-    pointer-events: none;
-    display: block;
-    flex-shrink: 0;
-}
+.ms-icon-btn:hover  { background: var(--btn-icon-bg-hover); box-shadow: var(--shadow-md); color: var(--text-primary); }
+.ms-icon-btn:active { transform: scale(0.94); }
+.ms-icon-btn svg    { width: 1.15rem; height: 1.15rem; pointer-events: none; display: block; }
+.ms-nav__logout:hover { color: var(--ms-red); }
 
 /* ── User info block ───────────────────────────────────────────────── */
-.ms-nav__user-info {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.25;
-    padding-left: var(--sp-1);
-}
-
+.ms-nav__user-info { display: flex; flex-direction: column; line-height: 1.25; padding: 0 var(--sp-1); min-width: 0; }
 .ms-nav__user-name {
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--text-primary);
-    white-space: nowrap;
-    max-width: 160px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--text-primary); white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis;
 }
-
 .ms-nav__user-email {
-    font-size: 0.65rem;
-    font-weight: 400;
-    color: var(--text-muted);
-    white-space: nowrap;
-    max-width: 160px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 0.65rem; color: var(--text-muted);
+    white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* ── Theme toggle ──────────────────────────────────────────────────── */
-.ms-theme-toggle .th-sun,
-.ms-theme-toggle .th-moon {
-    transition: transform var(--t-fast), opacity var(--t-fast);
-}
-.ms-theme-toggle:hover .th-sun,
-.ms-theme-toggle:hover .th-moon {
-    transform: rotate(15deg);
-}
+/* ── Theme toggle icon swap (CSS default; global.js overrides inline) ── */
+.ms-theme-toggle .th-moon { display: none; }
+[data-theme="dark"] .ms-theme-toggle .th-sun  { display: none; }
+[data-theme="dark"] .ms-theme-toggle .th-moon { display: block; }
 
-/* ── Dropdown base ─────────────────────────────────────────────────── */
+/* ── Workspace launcher dropdown ───────────────────────────────────── */
+.ms-nav__dropdown-anchor { position: relative; }
 .ms-dropdown {
     position: absolute;
-    top: calc(100% + var(--sp-2));
-    right: 0;
+    top: calc(100% + var(--sp-2)); right: 0;
+    z-index: 1200;
     background: var(--dropdown-bg);
     border: 1px solid var(--dropdown-border);
     border-radius: var(--r-lg);
     box-shadow: var(--dropdown-shadow);
-    z-index: 1100;
-    opacity: 0;
-    visibility: hidden;
+    opacity: 0; visibility: hidden;
     transform: translateY(-6px) scale(0.97);
     transform-origin: top right;
-    transition:
-        opacity var(--t-fast),
-        transform var(--t-fast),
-        visibility var(--t-fast);
+    transition: opacity var(--t-fast), transform var(--t-fast), visibility var(--t-fast);
     overflow: hidden;
 }
+.ms-dropdown.ms-dropdown--open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
 
-.ms-dropdown.ms-dropdown--open {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0) scale(1);
-}
-
-/* ── Apps grid dropdown ────────────────────────────────────────────── */
-.ms-apps-dropdown {
-    width: 21rem;
-}
-
+.ms-apps-dropdown { width: 20rem; }
 .ms-apps-dropdown__header {
     padding: var(--sp-3) var(--sp-4) var(--sp-2);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
     color: var(--text-muted);
-    border-bottom: 1px solid var(--border-color);
 }
-
 .ms-apps-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--sp-1);
-    padding: var(--sp-3);
-    background: var(--apps-grid-bg);
-    max-height: 70vh;
-    overflow-y: auto;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-1);
+    padding: var(--sp-3); background: var(--apps-grid-bg);
+    max-height: 60vh; overflow-y: auto;
 }
-
 .ms-app-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--sp-2);
+    display: flex; flex-direction: column; align-items: center; gap: var(--sp-2);
     padding: var(--sp-3) var(--sp-2);
     border-radius: var(--r-lg);
-    cursor: pointer;
-    border: none;
-    background: none;
-    text-decoration: none;
+    text-decoration: none; cursor: pointer;
     transition: background var(--t-fast), transform var(--t-fast);
     -webkit-tap-highlight-color: transparent;
 }
-
-.ms-app-item:hover {
-    background: var(--apps-item-hover);
-}
-
-.ms-app-item:active {
-    transform: scale(0.95);
-}
-
+.ms-app-item:hover  { background: var(--apps-item-hover); }
+.ms-app-item:active { transform: scale(0.95); }
+.ms-app-item.is-active { background: var(--apps-item-hover); box-shadow: inset 0 0 0 1px var(--border-strong); }
 .ms-app-item__icon {
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: var(--r-xl);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.4rem;
-    flex-shrink: 0;
+    width: 2.6rem; height: 2.6rem; border-radius: var(--r-xl);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     transition: transform var(--t-fast);
 }
-
-.ms-app-item:hover .ms-app-item__icon {
-    transform: scale(1.08);
-}
-
+.ms-app-item__icon svg { width: 1.3rem; height: 1.3rem; }
+.ms-app-item:hover .ms-app-item__icon { transform: scale(1.08); }
 .ms-app-item__label {
-    font-size: 0.7rem;
-    font-weight: 500;
-    color: var(--text-secondary);
-    text-align: center;
-    line-height: 1.2;
-    max-width: 5.5rem;
-    word-break: break-word;
+    font-size: 0.68rem; font-weight: 500; color: var(--text-secondary);
+    text-align: center; line-height: 1.2; max-width: 5.5rem; word-break: break-word;
 }
 
-/* App icon color presets */
-.ms-app-icon--blue    { background: #dbeafe; color: #2563eb; }
-.ms-app-icon--red     { background: #fee2e2; color: #dc2626; }
-.ms-app-icon--green   { background: #dcfce7; color: #16a34a; }
-.ms-app-icon--amber   { background: #fef3c7; color: #d97706; }
-.ms-app-icon--purple  { background: #ede9fe; color: #7c3aed; }
-.ms-app-icon--teal    { background: #ccfbf1; color: #0d9488; }
+.ms-apps-dropdown__foot {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-4);
+    border-top: 1px solid var(--border-color);
+    font-size: 0.74rem; font-weight: 600; color: var(--text-secondary);
+    text-decoration: none;
+    transition: background var(--t-fast), color var(--t-fast);
+}
+.ms-apps-dropdown__foot:hover { background: var(--dropdown-item-hover); color: var(--ms-red); }
+.ms-apps-dropdown__foot svg { width: 0.9rem; height: 0.9rem; flex-shrink: 0; }
 
-[data-theme="dark"] .ms-app-icon--blue    { background: #1e3a5f; color: #93c5fd; }
-[data-theme="dark"] .ms-app-icon--red     { background: #450a0a; color: #fca5a5; }
-[data-theme="dark"] .ms-app-icon--green   { background: #14532d; color: #86efac; }
-[data-theme="dark"] .ms-app-icon--amber   { background: #451a03; color: #fcd34d; }
-[data-theme="dark"] .ms-app-icon--purple  { background: #2e1065; color: #c4b5fd; }
-[data-theme="dark"] .ms-app-icon--teal    { background: #042f2e; color: #5eead4; }
+/* App-icon colour presets */
+.ms-app-icon--blue   { background: #dbeafe; color: #2563eb; }
+.ms-app-icon--red    { background: #fee2e2; color: #dc2626; }
+.ms-app-icon--green  { background: #dcfce7; color: #16a34a; }
+.ms-app-icon--amber  { background: #fef3c7; color: #d97706; }
+.ms-app-icon--purple { background: #ede9fe; color: #7c3aed; }
+.ms-app-icon--teal   { background: #ccfbf1; color: #0d9488; }
+[data-theme="dark"] .ms-app-icon--blue   { background: #1e3a5f; color: #93c5fd; }
+[data-theme="dark"] .ms-app-icon--red    { background: #450a0a; color: #fca5a5; }
+[data-theme="dark"] .ms-app-icon--green  { background: #14532d; color: #86efac; }
+[data-theme="dark"] .ms-app-icon--amber  { background: #451a03; color: #fcd34d; }
+[data-theme="dark"] .ms-app-icon--purple { background: #2e1065; color: #c4b5fd; }
+[data-theme="dark"] .ms-app-icon--teal   { background: #042f2e; color: #5eead4; }
 
-/* ── Relative positioning wrapper for dropdowns ────────────────────── */
-.ms-nav__dropdown-anchor {
+/* ════════════════════════════════════════════════════════════════════
+   SIDE RAIL (additional section nav, beneath the bar)
+   ════════════════════════════════════════════════════════════════════ */
+.ms-panel {
+    position: fixed;
+    top: var(--nav-height); left: 0; bottom: 0;
+    width: var(--panel-w);
+    z-index: 1000;
+    display: flex; flex-direction: column;
+    background: var(--nav-bg);
+    border-right: 1px solid var(--nav-border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transition: width var(--t-norm), transform var(--t-norm);
+    overflow: hidden;
+}
+body.ms-panel-collapsed .ms-panel { width: var(--panel-w-rail); }
+
+.ms-panel__nav {
+    flex: 1 1 auto; overflow-y: auto; overflow-x: hidden;
+    padding: var(--sp-4) var(--sp-3);
+    display: flex; flex-direction: column; gap: var(--sp-1);
+}
+.ms-panel__group { display: flex; flex-direction: column; gap: 2px; }
+.ms-panel__group--admin {
+    margin-top: var(--sp-4); padding-top: var(--sp-3);
+    border-top: 1px solid var(--border-color);
+}
+.ms-panel__group-label {
+    font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--text-muted); padding: 0 var(--sp-3) var(--sp-1);
+}
+
+.ms-panel__item {
+    display: flex; align-items: center; gap: var(--sp-3);
+    height: 2.5rem; padding: 0 var(--sp-3);
+    border-radius: var(--r-md);
+    text-decoration: none; color: var(--text-secondary);
+    font-size: 0.85rem; font-weight: 500; white-space: nowrap;
     position: relative;
+    transition: background var(--t-fast), color var(--t-fast);
+}
+.ms-panel__item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.ms-panel__item.is-active { background: var(--ms-red-light); color: var(--ms-red); font-weight: 600; }
+.ms-panel__item.is-active::before {
+    content: ''; position: absolute; left: 0; top: 50%;
+    transform: translateY(-50%);
+    width: 3px; height: 1.25rem; border-radius: var(--r-full);
+    background: var(--ms-red);
+}
+.ms-panel__icon { flex-shrink: 0; width: 1.25rem; height: 1.25rem; display: flex; align-items: center; justify-content: center; }
+.ms-panel__icon svg { width: 1.2rem; height: 1.2rem; display: block; }
+.ms-panel__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Collapsed rail: icons only ────────────────────────────────────── */
+body.ms-panel-collapsed .ms-panel__label,
+body.ms-panel-collapsed .ms-panel__group-label { display: none; }
+body.ms-panel-collapsed .ms-panel__item { justify-content: center; padding: 0; gap: 0; }
+body.ms-panel-collapsed .ms-panel__item.is-active::before { display: none; }
+
+/* ── Mobile off-canvas drawer ──────────────────────────────────────── */
+.ms-panel-backdrop { display: none; }
+@media (max-width: 900px) {
+    .ms-panel {
+        transform: translateX(-100%);
+        width: var(--panel-w) !important;
+        box-shadow: var(--shadow-xl);
+        z-index: 1050;
+    }
+    body.ms-panel-open .ms-panel { transform: translateX(0); }
+    /* In the drawer, always show full labels even if the rail was persisted. */
+    body.ms-panel-collapsed .ms-panel__label,
+    body.ms-panel-collapsed .ms-panel__group-label { display: block; }
+    body.ms-panel-collapsed .ms-panel__item { justify-content: flex-start; padding: 0 var(--sp-3); gap: var(--sp-3); }
+    body.ms-panel-open .ms-panel-backdrop {
+        display: block; position: fixed; inset: 0; top: var(--nav-height);
+        z-index: 1040; background: var(--bg-overlay);
+        backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+    }
 }
 
-/* ── Responsive: hide user-info text on small screens ─────────────── */
+/* ── Small screens: shed the bar's text, keep the controls ─────────── */
 @media (max-width: 640px) {
-    .ms-nav__user-info   { display: none; }
+    .ms-nav__user-info    { display: none; }
     .ms-nav__service-name { display: none; }
-    .ms-nav__actions { gap: var(--sp-1); }
+    .ms-nav__actions      { gap: var(--sp-1); }
 }
-
 @media (max-width: 400px) {
-    .ms-apps-dropdown { width: calc(100vw - 2rem); }
-    .ms-apps-grid     { grid-template-columns: repeat(3, 1fr); }
+    .ms-apps-dropdown { width: calc(100vw - 1.5rem); }
 }

@@ -50,8 +50,8 @@ type Tester interface {
 }
 
 // SenderDirectory is the write port that mirrors a newly-created SMTP credential
-// into the unified, office-scoped senders directory, so the sender picker lists
-// the credential alongside the other channels (mailgun / sms / rcs). Mirror is
+// into the unified senders directory, so the sender picker lists the credential
+// alongside the other channels (mailgun / sms / rcs). Mirror is
 // idempotent: a directory row already matching the credential's
 // (channel, provider, address) identity is left untouched. It is best-effort by
 // contract — the create path treats a mirror failure as non-fatal (the one-off

@@ -1,29 +1,29 @@
-/* login/js/view.js — E-mailing Client */
+/* login/js/view.js — NRS Campaign Tool */
 'use strict';
 
 const LoginView = (() => {
 
     function _mount() { return document.getElementById('app'); }
 
-    // Workspace app icons — line-style SVGs, consistent with the in-app nav (no emoji).
+    // Workspace icons — line-style SVGs, consistent with the in-app chrome (no emoji).
     const ICN = {
-        grid:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>`,
-        send:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`,
-        templates: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>`,
-        users:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
-        inbox:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>`,
-        history:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><polyline points="12 7 12 12 15 13"/></svg>`,
+        grid:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>`,
+        send:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`,
+        history: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><polyline points="12 7 12 12 15 13"/></svg>`,
+        shield:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`,
+        mail:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></svg>`,
+        file:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
     };
 
-    // "What's inside" — the breadth of the workspace, not just mail: an e-mailing
-    // client plus a mini-CRM (contacts + tickets).
+    // "What's inside" — the breadth of the Campaign Tool: compose, send,
+    // track, and govern bulk email campaigns. (Public page: no SMS wording.)
     const APPS = [
-        { icon: ICN.grid,      name: 'Dashboard',       desc: 'Metrics & activity at a glance' },
-        { icon: ICN.send,      name: 'Send Email',      desc: 'Compose & dispatch in bulk' },
-        { icon: ICN.templates, name: 'Saved Templates', desc: 'Reusable letters & messages' },
-        { icon: ICN.users,     name: 'Contacts',        desc: 'Your taxpayer address book' },
-        { icon: ICN.inbox,     name: 'Tickets',         desc: 'Track support requests' },
-        { icon: ICN.history,   name: 'Past Emails',     desc: 'Delivery logs & history' },
+        { icon: ICN.grid,    name: 'Dashboard',      desc: 'Delivery at a glance' },
+        { icon: ICN.send,    name: 'Send Campaign',  desc: 'Compose, schedule & send' },
+        { icon: ICN.history, name: 'Past Campaigns', desc: 'Logs, retries & exports' },
+        { icon: ICN.shield,  name: 'Deliverability', desc: 'Bounces & suppressions' },
+        { icon: ICN.mail,    name: 'Senders',        desc: 'Verified from-addresses' },
+        { icon: ICN.file,    name: 'Audit Logs',     desc: 'Every action, tracked' },
     ];
 
     const I = {
@@ -58,13 +58,13 @@ const LoginView = (() => {
                          onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
                     <div class="login-hero__logo-fallback">NRS</div>
                     <div class="login-hero__sep"></div>
-                    <span class="login-hero__wordmark">E-mailing<em> Client</em></span>
+                    <span class="login-hero__wordmark">Campaign<em> Tool</em></span>
                 </div>
 
                 <div class="login-hero__mid">
-                    <p class="login-hero__eyebrow">Customer Service Workspace</p>
-                    <h2 class="login-hero__headline">Taxpayer<br><span>communications</span><br>&amp; support</h2>
-                    <p class="login-hero__sub">Bulk email, SMS &amp; RCS — plus a built-in contact &amp; ticket book.</p>
+                    <p class="login-hero__eyebrow">Nigeria Revenue Service</p>
+                    <h2 class="login-hero__headline">Bulk email<br><span>campaigns</span><br>at scale</h2>
+                    <p class="login-hero__sub">Bulk email — composed, scheduled &amp; tracked end to end.</p>
                 </div>
 
                 <div class="login-hero__apps">
@@ -86,9 +86,9 @@ const LoginView = (() => {
                     ${I.sun}${I.moon}
                 </button>
                 <div class="login-box">
-                    <p class="login-eyebrow">E-mailing Client</p>
+                    <p class="login-eyebrow">NRS Campaign Tool</p>
                     <h1 class="login-title">Sign in</h1>
-                    <p class="login-sub">For NRS customer-service officers. Continue with your single sign-on.</p>
+                    <p class="login-sub">For authorised NRS officers. Continue with your single sign-on.</p>
                     <div class="login-rule"></div>
                     ${errorMsg ? `
                     <div class="login-error" role="alert">
@@ -99,10 +99,11 @@ const LoginView = (() => {
                         ${I.lock}
                         Continue with SSO
                     </a>
-                    <div class="login-or"><span>or</span></div>
-                    <button type="button" id="dev-login-btn" class="login-dev-btn">
-                        Skip sign-in — Test user
-                    </button>
+                    <div class="login-or"><span>or skip sign-in</span></div>
+                    <div class="login-dev-row">
+                        <button type="button" class="login-dev-btn" data-dev-role="admin">Test admin</button>
+                        <button type="button" class="login-dev-btn" data-dev-role="user">Test officer</button>
+                    </div>
                     <p class="login-note">&copy; ${new Date().getFullYear()} Nigeria Revenue Service</p>
                 </div>
             </div>

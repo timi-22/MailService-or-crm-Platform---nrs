@@ -56,9 +56,6 @@ type SendResult struct {
 	ErrorText string
 }
 
-// ErrNoSMTPServer signals a blank server — the worker falls back to MockSend.
-var ErrNoSMTPServer = errors.New("no smtp server configured — using mock")
-
 // Send delivers one email. It always returns a SendResult and never panics: the
 // worker is responsible for the DB updates and SSE events that follow.
 func (s *Service) Send(req *SendRequest) SendResult {
@@ -86,40 +83,6 @@ func (s *Service) Send(req *SendRequest) SendResult {
 		}
 	}
 	return result
-}
-
-// MockSend returns a deterministic fake result for dev/test when no SMTP server is
-// configured. The 25-element pool matches the legacy mock exactly, so the demo
-// dashboard shows the same spread of sent/deferred/bounced outcomes.
-func MockSend(index int) SendResult {
-	pool := []SendResult{
-		{Status: "sent", SMTPCode: 250},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "sent", SMTPCode: 252},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "deferred", SMTPCode: 421},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "bounced_hard", SMTPCode: 550, ErrorText: "550 Mailbox unavailable"},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "deferred", SMTPCode: 452},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "bounced_soft", SMTPCode: 552, ErrorText: "552 Message too large"},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "rejected", SMTPCode: 554, ErrorText: "554 Transaction failed"},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "bounced_hard", SMTPCode: 553, ErrorText: "553 No such domain"},
-		{Status: "sent", SMTPCode: 250},
-		{Status: "sent", SMTPCode: 250},
-	}
-	return pool[index%len(pool)]
 }
 
 // MapSMTPCode converts a numeric SMTP response code into a status string.

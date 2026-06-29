@@ -30,8 +30,12 @@ func NewEmailDeliverabilityRepo(db *gorm.DB) *EmailDeliverabilityRepo {
 // Compile-time proof that this same repo also satisfies the Email Deliverability page's
 // read port (business/deliverability/_shared/contracts.Reader) — the worker writes the
 // ledger through Get/RecordFailure and the admin page reads it back through List, with
-// neither feature importing the other.
-var _ deliverabilitycontracts.Reader = (*EmailDeliverabilityRepo)(nil)
+// neither feature importing the other. The admin delete reuses the same repo through the
+// sibling Remover port.
+var (
+	_ deliverabilitycontracts.Reader  = (*EmailDeliverabilityRepo)(nil)
+	_ deliverabilitycontracts.Remover = (*EmailDeliverabilityRepo)(nil)
+)
 
 // normalizeEmail is the one canonical form (trimmed + lower-cased) shared by the
 // gate read and the failure upsert so they always address the same row.
@@ -111,4 +115,23 @@ func (r *EmailDeliverabilityRepo) List(ctx context.Context, search string, page,
 		return nil, 0, err
 	}
 	return mappers.DeliverabilitiesToDomain(rows), total, nil
+}
+
+// Delete hard-removes one ledger row by address for the admin's "delete address" action.
+// The address is normalised to the same canonical form the gate and the failure upsert
+// use, so it matches the stored key regardless of caller casing. A delete that hits no
+// row returns ErrEntryNotFound so the page can distinguish an already-gone address from a
+// real failure; the worker re-creates the row on the address's next failure if it bounces
+// again.
+func (r *EmailDeliverabilityRepo) Delete(ctx context.Context, email string) error {
+	res := r.db.WithContext(ctx).
+		Where("email_address = ?", normalizeEmail(email)).
+		Delete(&pmodels.EmailDeliverability{})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return deliverabilitycontracts.ErrEntryNotFound
+	}
+	return nil
 }

@@ -1,5 +1,5 @@
 /* ============================================================
-   global.css  —  E-mailing Client
+   global.css  —  NRS Campaign Tool
    Tailwind CSS v3 base reset  +  Design-system theme variables
    ============================================================ */
 
@@ -46,7 +46,11 @@ input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}
 :disabled{cursor:default}
 audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}
 img,video{max-width:100%;height:auto}
-[hidden]:where(:not([hidden=until-found])){display:none}
+/* !important so the hidden attribute always wins: :where() adds zero specificity,
+   so without it any later `display:flex` on a class (e.g. .ms-panel__group admin
+   nav, .ms-app-item launcher tiles) ties and overrides it — leaking hidden/admin-
+   gated elements to users who shouldn't see them. */
+[hidden]:where(:not([hidden=until-found])){display:none!important}
 
 /* ── Tailwind token bridge (:root) ──────────────────────────────────── */
 :root {
@@ -357,6 +361,243 @@ body::before {
     clip: rect(0,0,0,0); white-space: nowrap; border-width: 0;
 }
 
+/* ============================================================
+   Shared component library  —  NRS Campaign Tool
+   Buttons, inputs, cards, page scaffold, toolbar, tables, badges,
+   tabs, pagination, modal, loading/empty states. Used by every page
+   and the side panel so the whole app stays visually coherent.
+   ============================================================ */
+
+/* ── Page scaffold ──────────────────────────────────────────────────── */
+/* Vertical padding only (padding-block) so the .ms-container side gutter
+   survives when both classes sit on the same element. */
+.ms-page        { position: relative; z-index: 1; padding-block: var(--sp-8) var(--sp-12); }
+.ms-page-head   { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-6); padding-bottom: var(--sp-5); border-bottom: 1px solid var(--border-color); }
+.ms-page-head__left { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.ms-eyebrow     { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--ms-red); }
+.ms-page-title  { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.03em; color: var(--text-primary); line-height: 1.1; margin: 0; }
+.ms-page-sub    { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+.ms-page-head__actions { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+
+/* ── Buttons ────────────────────────────────────────────────────────── */
+.ms-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+    height: 2.4rem; padding: 0 var(--sp-4);
+    border-radius: var(--r-md); border: 1px solid var(--border-strong);
+    background: var(--bg-elevated); color: var(--text-primary);
+    font-size: 0.82rem; font-weight: 600; font-family: inherit;
+    cursor: pointer; white-space: nowrap;
+    transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
+}
+.ms-btn:hover   { border-color: var(--text-muted); box-shadow: var(--shadow-sm); }
+.ms-btn:active  { transform: scale(0.98); }
+.ms-btn:disabled{ opacity: 0.55; cursor: not-allowed; box-shadow: none; transform: none; }
+.ms-btn svg     { width: 1rem; height: 1rem; }
+.ms-btn--primary { background: var(--ms-red); border-color: var(--ms-red); color: #fff; }
+.ms-btn--primary:hover { background: var(--ms-red-hover); border-color: var(--ms-red-hover); }
+.ms-btn--danger  { background: transparent; border-color: var(--ms-red-border); color: var(--ms-red); }
+.ms-btn--danger:hover  { background: var(--ms-red-light); }
+.ms-btn--ghost   { background: transparent; border-color: transparent; color: var(--text-secondary); }
+.ms-btn--ghost:hover   { background: var(--bg-tertiary); color: var(--text-primary); box-shadow: none; }
+.ms-btn--sm      { height: 2rem; padding: 0 var(--sp-3); font-size: 0.75rem; }
+.ms-btn--icon    { width: 2rem; height: 2rem; padding: 0; }
+
+/* ── Inputs ─────────────────────────────────────────────────────────── */
+.ms-input, .ms-select, .ms-textarea {
+    width: 100%; height: 2.4rem; padding: 0 var(--sp-3);
+    border-radius: var(--r-md); border: 1px solid var(--input-border);
+    background: var(--input-bg); color: var(--text-primary);
+    font-size: 0.85rem; font-family: inherit;
+    transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.ms-textarea { height: auto; min-height: 6rem; padding: var(--sp-3); line-height: 1.5; resize: vertical; }
+.ms-input:focus, .ms-select:focus, .ms-textarea:focus {
+    outline: none; border-color: var(--input-focus);
+    box-shadow: 0 0 0 3px rgba(185,28,28,0.12);
+}
+.ms-select { cursor: pointer; padding-right: var(--sp-8);
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right var(--sp-3) center;
+}
+.ms-field  { display: flex; flex-direction: column; gap: var(--sp-1); }
+.ms-label  { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.01em; }
+.ms-hint   { font-size: 0.68rem; color: var(--text-muted); }
+
+/* ── Card ───────────────────────────────────────────────────────────── */
+.ms-card { background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: var(--r-lg); padding: var(--sp-5); }
+.ms-card--pad-0 { padding: 0; }
+
+/* ── Toolbar (filters / search row) ─────────────────────────────────── */
+.ms-toolbar { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.ms-toolbar .ms-input, .ms-toolbar .ms-select { width: auto; min-width: 9rem; }
+.ms-search { position: relative; flex: 1 1 16rem; min-width: 12rem; }
+.ms-search .ms-input { width: 100%; padding-left: var(--sp-8); }
+.ms-search__icon { position: absolute; left: var(--sp-3); top: 50%; transform: translateY(-50%); width: 1rem; height: 1rem; color: var(--text-muted); pointer-events: none; }
+
+/* ── Table ──────────────────────────────────────────────────────────── */
+.ms-table-wrap { overflow-x: auto; border: 1px solid var(--border-color); border-radius: var(--r-lg); background: var(--bg-elevated); }
+.ms-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.ms-table th, .ms-table td { padding: var(--sp-3) var(--sp-4); text-align: left; vertical-align: middle; }
+.ms-table thead th {
+    font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text-muted); background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color); white-space: nowrap; position: sticky; top: 0;
+}
+.ms-table tbody tr { border-bottom: 1px solid var(--border-color); transition: background var(--t-fast); }
+.ms-table tbody tr:last-child { border-bottom: none; }
+.ms-table tbody tr:hover { background: var(--bg-secondary); }
+.ms-table td { color: var(--text-secondary); }
+.ms-table td strong, .ms-table td .ms-strong { color: var(--text-primary); font-weight: 600; }
+.ms-table th.ms-sortable { cursor: pointer; user-select: none; }
+.ms-table th.ms-sortable:hover { color: var(--text-secondary); }
+.ms-table th.ms-sortable[data-dir="asc"]::after  { content: ' ↑'; color: var(--ms-red); }
+.ms-table th.ms-sortable[data-dir="desc"]::after { content: ' ↓'; color: var(--ms-red); }
+.ms-cell-actions { display: flex; gap: var(--sp-2); justify-content: flex-end; }
+.ms-mono { font-family: var(--font-mono); font-size: 0.78rem; }
+
+/* ── Badges ─────────────────────────────────────────────────────────── */
+.ms-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: var(--r-full);
+    font-size: 0.66rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
+    border: 1px solid transparent; white-space: nowrap;
+}
+.ms-badge--good   { background: var(--color-success-bg); color: var(--color-success); border-color: rgba(22,163,74,0.25); }
+.ms-badge--bad    { background: var(--color-error-bg);   color: var(--color-error);   border-color: rgba(220,38,38,0.25); }
+.ms-badge--info   { background: var(--color-info-bg);    color: var(--color-info);    border-color: rgba(37,99,235,0.25); }
+.ms-badge--accent { background: var(--ms-red-light);     color: var(--ms-red);        border-color: var(--ms-red-border); }
+.ms-badge--muted  { background: var(--bg-tertiary);      color: var(--text-muted);    border-color: var(--border-color); }
+
+/* ── Tabs ───────────────────────────────────────────────────────────── */
+.ms-tabs { display: inline-flex; gap: 2px; padding: 3px; background: var(--bg-tertiary); border-radius: var(--r-md); }
+.ms-tab  { padding: var(--sp-2) var(--sp-4); border-radius: calc(var(--r-md) - 2px); border: none; background: transparent; color: var(--text-secondary); font-size: 0.8rem; font-weight: 600; font-family: inherit; cursor: pointer; transition: background var(--t-fast), color var(--t-fast); }
+.ms-tab.is-active { background: var(--bg-elevated); color: var(--text-primary); box-shadow: var(--shadow-xs); }
+
+/* ── Segmented control (e.g. Single / Bulk) ─────────────────────────── */
+.ms-segmented { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--r-md); overflow: hidden; }
+.ms-segmented button { padding: var(--sp-2) var(--sp-4); border: none; background: var(--bg-elevated); color: var(--text-secondary); font-size: 0.8rem; font-weight: 600; font-family: inherit; cursor: pointer; transition: background var(--t-fast), color var(--t-fast); }
+.ms-segmented button + button { border-left: 1px solid var(--border-strong); }
+.ms-segmented button.is-active { background: var(--ms-red); color: #fff; }
+
+/* ── Pagination ─────────────────────────────────────────────────────── */
+.ms-pagination { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-4); flex-wrap: wrap; }
+.ms-pagination__info { font-size: 0.75rem; color: var(--text-muted); }
+.ms-pagination__controls { display: flex; align-items: center; gap: var(--sp-2); }
+.ms-page-size { width: auto !important; height: 2.2rem; font-size: 0.78rem; }
+
+/* ── Loading / empty / error states ─────────────────────────────────── */
+.ms-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); min-height: 40vh; color: var(--text-muted); font-size: 0.78rem; }
+.ms-spinner { width: 26px; height: 26px; border: 2px solid var(--border-color); border-top-color: var(--ms-red); border-radius: 50%; animation: msSpin 0.7s linear infinite; }
+@keyframes msSpin { to { transform: rotate(360deg); } }
+.ms-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-12) var(--sp-4); text-align: center; color: var(--text-muted); }
+.ms-empty__title { font-size: 0.95rem; font-weight: 600; color: var(--text-secondary); }
+.ms-empty__sub   { font-size: 0.78rem; color: var(--text-muted); max-width: 28rem; }
+.ms-empty--error .ms-empty__title { color: var(--color-error); }
+
+/* ── Modal ──────────────────────────────────────────────────────────── */
+body.ms-modal-locked { overflow: hidden; }
+.ms-modal-host { position: fixed; inset: 0; z-index: 2000; display: none; }
+.ms-modal-host.is-open { display: block; }
+.ms-modal-backdrop { position: absolute; inset: 0; background: var(--bg-overlay); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: msFade 0.18s ease; }
+.ms-modal {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: min(640px, calc(100vw - 2rem)); max-height: calc(100vh - 3rem);
+    display: flex; flex-direction: column;
+    background: var(--bg-elevated); border: 1px solid var(--border-color);
+    border-radius: var(--r-xl); box-shadow: var(--shadow-xl);
+    animation: msModalIn 0.22s cubic-bezier(0.34,1.3,0.64,1);
+}
+.ms-modal--sm { width: min(420px, calc(100vw - 2rem)); }
+.ms-modal--lg { width: min(840px, calc(100vw - 2rem)); }
+.ms-modal--xl { width: min(1040px, calc(100vw - 2rem)); }
+.ms-modal__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
+.ms-modal__title { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin: 0; letter-spacing: -0.01em; }
+.ms-modal__close { background: none; border: none; font-size: 1.5rem; line-height: 1; color: var(--text-muted); cursor: pointer; padding: 0 var(--sp-1); transition: color var(--t-fast); }
+.ms-modal__close:hover { color: var(--text-primary); }
+.ms-modal__body { padding: var(--sp-5); overflow-y: auto; flex: 1 1 auto; }
+.ms-modal__foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-4) var(--sp-5); border-top: 1px solid var(--border-color); flex-shrink: 0; flex-wrap: wrap; }
+@keyframes msFade    { from { opacity: 0; } to { opacity: 1; } }
+@keyframes msModalIn { from { opacity: 0; transform: translate(-50%, -46%) scale(0.97); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+
+/* ── Definition rows (detail modal) ─────────────────────────────────── */
+.ms-dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-2) var(--sp-5); align-items: baseline; }
+.ms-dl dt { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); white-space: nowrap; }
+.ms-dl dd { font-size: 0.85rem; color: var(--text-primary); margin: 0; word-break: break-word; }
+
+/* ── Animations ─────────────────────────────────────────────────────── */
+@keyframes msFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.ms-fade-up { animation: msFadeUp 0.35s ease both; }
+
+/* ============================================================
+   Responsive — phones & tablets
+   The tool is used heavily on phones and tablets, so the shared
+   components reflow to a single, comfortably-tappable column on
+   narrow screens. Data tables keep their horizontal scroll inside
+   .ms-table-wrap. Per-page stylesheets layer a few extra tweaks.
+   ============================================================ */
+
+/* ── Tablet / large phone ───────────────────────────────────────────── */
+@media (max-width: 768px) {
+    .ms-page      { padding-block: var(--sp-6) var(--sp-8); }
+    .ms-page-head { gap: var(--sp-3); margin-bottom: var(--sp-5); padding-bottom: var(--sp-4); }
+    .ms-page-title { font-size: 1.5rem; }
+    /* Filters grow to share the row instead of leaving ragged gaps. */
+    .ms-toolbar .ms-input, .ms-toolbar .ms-select { flex: 1 1 12rem; min-width: 0; }
+}
+
+/* ── Phone ──────────────────────────────────────────────────────────── */
+@media (max-width: 560px) {
+    .ms-page       { padding-block: var(--sp-5) var(--sp-8); }
+    .ms-page-title { font-size: 1.35rem; }
+    .ms-page-sub   { font-size: 0.78rem; }
+
+    /* Header: title block stacked over a full-width action row. */
+    .ms-page-head           { flex-direction: column; align-items: stretch; }
+    .ms-page-head__actions  { width: 100%; }
+    .ms-page-head__actions .ms-btn { flex: 1 1 auto; }
+
+    /* Toolbar: search on its own row, other controls two-up and tappable. */
+    .ms-toolbar { gap: var(--sp-2); }
+    .ms-toolbar .ms-search { flex: 1 1 100%; min-width: 0; }
+    .ms-toolbar .ms-input, .ms-toolbar .ms-select { flex: 1 1 45%; min-width: 0; }
+
+    /* Tables: tighter cells; the wrap keeps the horizontal scroll. */
+    .ms-table { font-size: 0.8rem; }
+    .ms-table th, .ms-table td { padding: var(--sp-2) var(--sp-3); }
+    .ms-table-wrap { -webkit-overflow-scrolling: touch; }
+
+    /* Pagination: info on top, controls span the row beneath it. */
+    .ms-pagination__controls { width: 100%; justify-content: space-between; }
+}
+
+/* ── Small phone ────────────────────────────────────────────────────── */
+@media (max-width: 480px) {
+    /* Detail lists collapse to label-over-value so long values get the width. */
+    .ms-dl    { grid-template-columns: 1fr; gap: var(--sp-1) 0; }
+    .ms-dl dd { margin-bottom: var(--sp-3); }
+    .ms-dl dd:last-child { margin-bottom: 0; }
+
+    /* Modal: hug the viewport, stack footer buttons full-width (primary on top). */
+    .ms-modal__body { padding: var(--sp-4); }
+    .ms-modal__head, .ms-modal__foot { padding-inline: var(--sp-4); }
+    .ms-modal__foot { flex-direction: column-reverse; align-items: stretch; }
+    .ms-modal__foot .ms-btn { width: 100%; }
+}
+
+/* ── Touch devices: enlarge tap targets for repeated phone/tablet use ── */
+@media (pointer: coarse) {
+    .ms-btn        { min-height: 2.6rem; }
+    .ms-btn--sm    { min-height: 2.3rem; }
+    .ms-input, .ms-select, .ms-textarea { min-height: 2.6rem; }
+    .ms-tab        { padding-block: var(--sp-3); }
+}
+
+/* ── Print ──────────────────────────────────────────────────────────────
+   The detail "Print / Save PDF" renders a standalone report into a hidden
+   iframe and prints that document directly (see past-campaigns/js/view.js),
+   so no whole-page print-isolation is needed here. This only hides app chrome
+   from a manual browser print (Ctrl/Cmd-P). */
 @media print {
     .no-print { display: none !important; }
 }

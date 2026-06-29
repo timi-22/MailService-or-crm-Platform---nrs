@@ -36,8 +36,8 @@ func NewService(accessSecret, refreshSecret string, accessExpiry, refreshExpiry 
 }
 
 // GenerateTokenPair issues an access + refresh token for the given claims. The
-// caller fills the identity + office fields; the registered (exp/iat/sub) claims
-// are stamped here from the configured expiries.
+// caller fills the identity fields; the registered (exp/iat/sub) claims are
+// stamped here from the configured expiries.
 func (s *Service) GenerateTokenPair(c claims.Claims) (accessToken, refreshToken string, err error) {
 	now := time.Now()
 
@@ -70,6 +70,15 @@ func (s *Service) GenerateTokenPair(c claims.Claims) (accessToken, refreshToken 
 // to the shared infrastructure/claims validator so the issue + verify paths share one model.
 func (s *Service) VerifyAccessToken(tokenString string) (*claims.Claims, error) {
 	return claims.ValidateHS256(tokenString, s.accessSecret)
+}
+
+// VerifyAccessTokenAllowExpired validates the signature but tolerates expiry. It
+// backs the admin-page route guard only (see claims.ValidateHS256AllowExpired):
+// page navigation can't silent-refresh, so an admin may arrive with a freshly
+// expired access token; the signature still proves the role claim. Data APIs keep
+// using VerifyAccessToken, which enforces the real expiry window.
+func (s *Service) VerifyAccessTokenAllowExpired(tokenString string) (*claims.Claims, error) {
+	return claims.ValidateHS256AllowExpired(tokenString, s.accessSecret)
 }
 
 // VerifyRefreshToken validates a refresh token and returns the embedded userID.

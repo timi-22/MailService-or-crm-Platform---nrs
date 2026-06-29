@@ -7,6 +7,7 @@ import (
 	"email-service-app/business/audit/_shared/contracts"
 	"email-service-app/infrastructure/database/postgres/mappers"
 	pmodels "email-service-app/infrastructure/database/postgres/models"
+	utils "email-service-app/infrastructure/helpers"
 
 	"gorm.io/gorm"
 )
@@ -29,16 +30,12 @@ func NewAuditRepo(db *gorm.DB) *AuditRepo {
 }
 
 // List returns audit rows newest-first, optionally filtered by action prefix and
-// actor, with a clamped page size.
+// actor, keyset-paginated. The page is ordered by (at, id) DESC and, when a cursor
+// is supplied, restricted to rows strictly older than (BeforeAt, BeforeID) — the
+// stable keyset equivalent of "the next page" that never skips or repeats a row as
+// new entries arrive at the head. The page size is clamped to [1, 1000].
 func (r *AuditRepo) List(ctx context.Context, q contracts.AuditQuery) ([]domain.AuditLog, error) {
-	limit := q.Limit
-	if limit <= 0 || limit > 200 {
-		limit = 50
-	}
-	offset := q.Offset
-	if offset < 0 {
-		offset = 0
-	}
+	limit := utils.ClampPageSize(q.Limit)
 
 	tx := r.db.WithContext(ctx).Model(&pmodels.AuditLog{})
 	if q.Action != "" {
@@ -47,9 +44,13 @@ func (r *AuditRepo) List(ctx context.Context, q contracts.AuditQuery) ([]domain.
 	if q.Actor != "" {
 		tx = tx.Where("actor_id = ?", q.Actor)
 	}
+	// Keyset predicate: everything ordered after the cursor in (at DESC, id DESC).
+	if q.BeforeID != "" {
+		tx = tx.Where("at < ? OR (at = ? AND id < ?)", q.BeforeAt, q.BeforeAt, q.BeforeID)
+	}
 
 	var rows []pmodels.AuditLog
-	if err := tx.Order("at DESC").Limit(limit).Offset(offset).Find(&rows).Error; err != nil {
+	if err := tx.Order("at DESC").Order("id DESC").Limit(limit).Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	return mappers.AuditLogsToDomain(rows), nil

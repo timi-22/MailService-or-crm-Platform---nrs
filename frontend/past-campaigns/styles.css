@@ -1,0 +1,97 @@
+/* ============================================================
+   past-campaigns/styles.css  —  NRS Campaign Tool past-campaigns
+   Page-specific styling only — builds on the global component
+   library (toolbar, table, tabs, pagination, modal, badges).
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300..700&family=DM+Mono:wght@400;500&display=swap');
+
+:root { --pc-font: 'DM Sans', sans-serif; --pc-mono: 'DM Mono', monospace; }
+body { font-family: var(--pc-font); }
+
+/* ── Toolbar tweaks ─────────────────────────────────────────────────── */
+.ms-toolbar .pc-provider { width: auto; min-width: 8rem; max-width: 10rem; flex: 0 0 auto; }
+.ms-toolbar .pc-date { width: auto; min-width: 9.5rem; flex: 0 0 auto; color: var(--text-secondary); }
+.pc-date-sep { color: var(--text-muted); font-size: 0.8rem; }
+
+/* ── Filter chips ───────────────────────────────────────────────────── */
+.pc-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0 0 var(--sp-3); }
+.pc-chips:empty { display: none; }
+.pc-chip {
+    display: inline-flex; align-items: center; gap: var(--sp-2);
+    padding: 3px var(--sp-2) 3px var(--sp-3);
+    background: var(--ms-red-light); color: var(--ms-red);
+    border: 1px solid var(--ms-red-border); border-radius: var(--r-full);
+    font-size: 0.72rem; font-weight: 600;
+}
+.pc-chip .ms-mono { font-family: var(--pc-mono); font-weight: 500; }
+.pc-chip__x {
+    background: none; border: none; cursor: pointer; color: inherit;
+    font-size: 1rem; line-height: 1; padding: 0 2px; opacity: 0.75;
+}
+.pc-chip__x:hover { opacity: 1; }
+
+/* ── List table cells ───────────────────────────────────────────────── */
+.pc-subject { color: var(--text-primary); font-weight: 600; max-width: 22rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-actor { font-size: 0.8rem; color: var(--text-primary); }
+.pc-actor-sub { font-size: 0.68rem; color: var(--text-muted); }
+.pc-nowrap { white-space: nowrap; }
+.pc-th-actions { text-align: right; }
+.ms-table tbody tr[data-id] { cursor: pointer; }
+.ms-mono, .pc-actor-sub.ms-mono { font-family: var(--pc-mono); }
+
+/* ── Tag grid (Group-by-tag tab) ────────────────────────────────────── */
+.pc-tag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--sp-3); }
+.pc-tag-card {
+    text-align: left; display: flex; flex-direction: column; gap: var(--sp-3);
+    padding: var(--sp-4); background: var(--bg-elevated);
+    border: 1px solid var(--border-color); border-radius: var(--r-lg);
+    cursor: pointer; font-family: inherit;
+    transition: box-shadow var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+}
+.pc-tag-card:hover { box-shadow: var(--shadow-md); border-color: var(--border-strong); transform: translateY(-1px); }
+.pc-tag-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.pc-tag-card__name { font-size: 0.92rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-tag-card__stats { display: flex; gap: var(--sp-5); }
+.pc-stat { display: flex; flex-direction: column; gap: 1px; }
+.pc-stat__v { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.pc-stat__l { font-size: 0.62rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+.pc-tag-card__foot { font-size: 0.7rem; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: var(--sp-2); }
+
+/* ── Drill-down ─────────────────────────────────────────────────────── */
+.pc-drill-head { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.pc-drill-title { font-size: 0.85rem; color: var(--text-secondary); }
+.pc-drill-title strong { color: var(--text-primary); }
+.ms-table tbody tr[data-campaign-id] { cursor: pointer; }
+
+.pc-prog-meta { font-size: 0.74rem; margin-bottom: 3px; }
+.pc-prog { width: 8rem; max-width: 100%; height: 4px; border-radius: var(--r-full); background: var(--bg-tertiary); overflow: hidden; }
+.pc-prog__bar { height: 100%; background: var(--color-success); border-radius: var(--r-full); transition: width 0.4s ease; }
+
+/* ── Detail modal ───────────────────────────────────────────────────── */
+.pc-detail-dl { margin-bottom: var(--sp-5); }
+.pc-error { color: var(--color-error); font-weight: 600; }
+
+.pc-body-frame { border: 1px solid var(--border-color); border-radius: var(--r-md); overflow: hidden; background: #ffffff; }
+.pc-body-frame--empty { padding: var(--sp-5); text-align: center; color: var(--text-muted); font-size: 0.8rem; background: var(--bg-secondary); }
+.pc-body-label { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); padding: var(--sp-2) var(--sp-3); background: var(--bg-secondary); border-bottom: 1px solid var(--border-color); }
+.pc-body-iframe { width: 100%; height: 50vh; min-height: 18rem; border: 0; background: #ffffff; display: block; }
+
+/* ── Responsive ─────────────────────────────────────────────────────── */
+@media (max-width: 760px) {
+    .ms-page-head__actions { width: 100%; }
+    .pc-subject { max-width: 12rem; }
+    .pc-tag-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+    /* The fixed-width provider/date filters fill the row like the selects do. */
+    .ms-toolbar .pc-provider,
+    .ms-toolbar .pc-date { flex: 1 1 45%; min-width: 0; max-width: none; }
+    .pc-date-sep { display: none; }
+    #pc-clear   { flex: 1 1 100%; }
+    .pc-subject { max-width: 9rem; }
+}
+
+/* ── Entrance ───────────────────────────────────────────────────────── */
+.ms-page-head { animation: msFadeUp 0.4s ease both; }
+#pc-panel { animation: msFadeUp 0.4s ease 0.06s both; }

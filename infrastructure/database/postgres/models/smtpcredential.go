@@ -6,11 +6,8 @@ package models
 // Backend-only (json:"-"): mail_server, port, tls_mode, username, password.
 // Tags are copied verbatim from the legacy model so the schema is unchanged.
 type SmtpCredential struct {
-	BaseModel `gorm:"embedded"`
-	UserID    string `gorm:"column:user_id;type:varchar(36);not null;index"        json:"user_id"`
-	// OfficeID — denormalised owner office for the sender-directory view scope
-	// (composite (office_id, is_default) read index lives in createIndexes).
-	OfficeID   int    `gorm:"column:office_id;not null;default:0"                   json:"office_id"`
+	BaseModel  `gorm:"embedded"`
+	UserID     string `gorm:"column:user_id;type:varchar(36);not null;index"        json:"user_id"`
 	SenderName string `gorm:"column:sender_name;type:varchar(200);not null"         json:"sender_name"`
 	Address    string `gorm:"column:address;type:varchar(200);not null;uniqueIndex" json:"address"`
 	ReplyTo    string `gorm:"column:reply_to;type:varchar(200)"                     json:"reply_to,omitempty"`

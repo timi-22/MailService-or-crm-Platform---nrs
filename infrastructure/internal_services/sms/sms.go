@@ -3,7 +3,7 @@
 // username/password/sender/message/mobiles, mirroring notification-service's
 // S_API_* contract. When the gateway URL is unconfigured it returns a
 // deterministic mock outcome so dev/test flows work end-to-end without a live
-// provider (the SMS analogue of smtp.MockSend).
+// provider.
 package sms
 
 import (
@@ -66,8 +66,8 @@ func (s *Service) Send(ctx context.Context, req messaging.MessageRequest) (messa
 		return messaging.MessageResult{Status: domain.MsgStatusFailed, Failed: true, Segments: segments, ErrorText: "sms message body is required"}, nil
 	}
 
-	// Unconfigured gateway → deterministic mock (mirrors the SMTP worker's MockSend
-	// path) so a demo deployment shows a realistic spread of outcomes.
+	// Unconfigured gateway → deterministic mock so a demo deployment shows a
+	// realistic spread of outcomes.
 	if s.cfg.APIURL == "" {
 		return mockResult(req.To, segments), nil
 	}

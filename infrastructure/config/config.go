@@ -11,8 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"email-service-app/infrastructure/claims"
-
 	"go.uber.org/zap"
 )
 
@@ -37,11 +35,7 @@ type Configuration struct {
 	SSO        SSOConfig
 	JWT        JWTConfig
 	Security   SecurityConfig
-	Claims     ClaimsConfig
-	DataSource DataSourceConfig
-	Cron       CronConfig
 	Attachment AttachmentConfig
-	Template   TemplateConfig
 	SSE        SSEConfig
 	RateLimit  RateLimitConfig
 	CORS       CORSConfig
@@ -197,47 +191,12 @@ type SecurityConfig struct {
 	JWTSigningSecret    string
 }
 
-// ClaimsConfig holds the office-id access gate inputs. AllowedOffices seeds the
-// config_allowed_officeids table and (read back) builds infrastructure/claims.Gate; GateEnabled
-// turns enforcement on in the auth middleware.
-type ClaimsConfig struct {
-	AllowedOffices []claims.AllowedOffice
-	GateEnabled    bool
-}
-
-// DataSourceConfig names the external Postgres databases (same server, swapped
-// DBName) the taxpayer sync reads from, mirroring debt-mgt's report_data_sources.
-// These seed the report_data_sources registry table.
-type DataSourceConfig struct {
-	RegistrationDB string // taxpayer records   (e.g. firs_tax_payers_registration)
-	IDMDB          string // office/state names  (e.g. firs_idm)
-}
-
-// CronConfig holds the worker schedules (6-field robfig/cron exprs with seconds).
-// TaxpayerSync upserts taxpayer_details every 2h; IDMNames refreshes the cached
-// office/state name tables from firs_idm nightly.
-type CronConfig struct {
-	Enabled          bool
-	TaxpayerSyncCron string
-	IDMNamesCron     string
-}
-
 // AttachmentConfig enforces upload-time constraints (validated at the route level).
 type AttachmentConfig struct {
-	// MaxSizeBytes is the maximum total attachment size per email message (5.5 MB default).
+	// MaxSizeBytes is the maximum total attachment size per campaign (5 MB default).
 	MaxSizeBytes int64
-	// MaxCount is the maximum number of attachment files per campaign (5 default).
+	// MaxCount is the maximum number of attachment files per campaign (1 default).
 	MaxCount int
-}
-
-// TemplateConfig governs template-creation policy. The seeded system templates
-// are always present and undeletable; this only bounds the shared custom pool.
-type TemplateConfig struct {
-	// MaxUserTemplates is the global cap on shared custom templates (default 300)
-	// the create use-case enforces so the shared pool can't be flooded; at the cap
-	// a creator must delete one before adding another. System templates are exempt.
-	// 0 disables the cap.
-	MaxUserTemplates int
 }
 
 type SSEConfig struct {
@@ -318,32 +277,6 @@ func load() *Configuration {
 		}
 		return out
 	}
-	// allowedOffices parses "2:NATIONAL,79:OFFICE" → []claims.AllowedOffice. An
-	// entry without a coverage suffix defaults to OFFICE; entries with a bad/zero
-	// id are skipped.
-	allowedOffices := func(key, def string) []claims.AllowedOffice {
-		out := make([]claims.AllowedOffice, 0)
-		for _, part := range strings.Split(g(key, def), ",") {
-			part = strings.TrimSpace(part)
-			if part == "" {
-				continue
-			}
-			bits := strings.SplitN(part, ":", 2)
-			id, err := strconv.Atoi(strings.TrimSpace(bits[0]))
-			if err != nil || id == 0 {
-				continue
-			}
-			cov := claims.CoverageOffice
-			if len(bits) == 2 {
-				if c := strings.ToUpper(strings.TrimSpace(bits[1])); c != "" {
-					cov = c
-				}
-			}
-			out = append(out, claims.AllowedOffice{OfficeID: id, Coverage: cov})
-		}
-		return out
-	}
-
 	// JWT_SIGNING_SECRET is the debt-mgt-parity single-secret name. When set it
 	// becomes the default for the access secret (the access-specific var still
 	// wins if both are present).
@@ -458,25 +391,9 @@ func load() *Configuration {
 			MasterEncryptionKey: g("MASTER_ENCRYPTION_KEY", ""),
 			JWTSigningSecret:    signingSecret,
 		},
-		Claims: ClaimsConfig{
-			AllowedOffices: allowedOffices("ALLOWED_OFFICE_IDS", "2:NATIONAL,79:OFFICE"),
-			GateEnabled:    gb("OFFICE_GATE_ENABLED", true),
-		},
-		DataSource: DataSourceConfig{
-			RegistrationDB: g("DATASOURCE_REGISTRATION_DB", "firs_tax_payers_registration"),
-			IDMDB:          g("DATASOURCE_IDM_DB", "firs_idm"),
-		},
-		Cron: CronConfig{
-			Enabled:          gb("SYNC_CRON_ENABLED", true),
-			TaxpayerSyncCron: g("TAXPAYER_SYNC_CRON", "0 0 */2 * * *"),
-			IDMNamesCron:     g("IDM_NAMES_CRON", "0 30 0 * * *"),
-		},
 		Attachment: AttachmentConfig{
-			MaxSizeBytes: gi64("ATTACHMENT_MAX_SIZE_BYTES", 5767168), // 5.5 MB
-			MaxCount:     gi("ATTACHMENT_MAX_COUNT", 5),
-		},
-		Template: TemplateConfig{
-			MaxUserTemplates: gi("TEMPLATE_USER_LIMIT", 300),
+			MaxSizeBytes: gi64("ATTACHMENT_MAX_SIZE_BYTES", 5242880), // 5 MB
+			MaxCount:     gi("ATTACHMENT_MAX_COUNT", 1),
 		},
 		SSE: SSEConfig{
 			HeartbeatInterval:     gi("SSE_HEARTBEAT_INTERVAL", 30),

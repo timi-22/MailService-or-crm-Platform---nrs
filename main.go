@@ -2,10 +2,10 @@
 // from the repo root with `go run main.go` — it boots everything in ONE process, in
 // order, then blocks until SIGINT/SIGTERM:
 //
-//  1. migrations.Run() — schema migrate + office-scope backfill + config gates +
-//     optional seed, applied ON BOOT only (idempotent). Lives in infrastructure, not
-//     a runtime, because it is one-shot. Aborts the process on a hard failure so the
-//     worker/API never run against a half-built schema.
+//  1. migrations.Run() — schema migrate (drop removed tables/columns, AutoMigrate,
+//     indexes) + optional seed, applied ON BOOT only (idempotent). Lives in
+//     infrastructure, not a runtime, because it is one-shot. Aborts the process on a
+//     hard failure so the worker/API never run against a half-built schema.
 //  2. consumer.Run()   — the email.send / message.send delivery worker, plus the 72h
 //     cleanup and taxpayer-cache sync. On a goroutine so it doesn't block the API.
 //  3. server.Run()     — the HTTP runtime, in the foreground. Blocks until a signal,

@@ -1,63 +1,72 @@
 /* ============================================================
-   authnav/js/controller.js  —  E-mailing Client authnav controller
-   Wires AuthNavModel ↔ AuthNavView.
-   Self-initialises on DOMContentLoaded.
+   authnav/js/controller.js  —  NRS Campaign Tool chrome controller
+   Injects the top bar + side rail, renders nav/launcher, gates
+   admin sections on the server-authoritative profile, and persists
+   the collapsed rail. The bar's hamburger collapses the rail on
+   desktop and opens the drawer on mobile. Skips /login.
    ============================================================ */
-
 'use strict';
 
 const AuthNavController = (() => {
 
-    async function init() {
-        // Render apps grid immediately (static data, no API needed)
-        AuthNavView.renderApps(AuthNavModel.getApps());
+    const COLLAPSE_KEY = 'ms-panel-collapsed';
 
-        // Show loading state while fetching profile
-        AuthNavView.showUserLoading();
-
-        // Fetch profile from API (falls back to dummy automatically)
-        const profile = await AuthNavModel.fetchProfile();
-        AuthNavView.renderUserInfo(profile.name, profile.email);
-
-        // Attach scroll shadow to nav
+    function init() {
+        AuthNavView.injectTopBar(AuthNavModel.WORKSPACE_URL);
+        AuthNavView.injectPanel();
+        AuthNavView.renderNav(AuthNavModel.MAIN_NAV, AuthNavModel.ADMIN_NAV);
+        AuthNavView.renderApps(AuthNavModel.MAIN_NAV, AuthNavModel.ADMIN_NAV);
+        AuthNavView.markActive(window.location.pathname);
+        AuthNavView.applyCollapsed(localStorage.getItem(COLLAPSE_KEY) === '1');
         AuthNavView.attachScrollShadow();
-
         _bindEvents();
+        _loadProfile();
+    }
+
+    async function _loadProfile() {
+        const p = await AuthNavModel.fetchProfile();
+        AuthNavView.renderUser(p);
+        AuthNavView.setAdminVisible(p.is_superadmin);
     }
 
     function _bindEvents() {
-        // Apps button → toggle apps dropdown
-        AuthNavView.bindAppsBtn((appsDd, appsBtn) => {
-            const wasOpen = AuthNavView.isDropdownOpen(appsDd);
-            AuthNavView.closeAll();
-            if (!wasOpen) AuthNavView.openDropdown(appsDd, appsBtn);
+        // One hamburger, two jobs: drawer on mobile, icon-rail on desktop.
+        AuthNavView.bindMenu(() => {
+            if (AuthNavView.isMobile()) {
+                AuthNavView.isMobileOpen() ? AuthNavView.closeMobile() : AuthNavView.openMobile();
+            } else {
+                const collapsed = AuthNavView.toggleCollapsed();
+                localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
+            }
         });
 
-        // Logout. AuthManager.logout() clears the session and redirects to /login
-        // itself, so we surface a brief notice and delegate — no return-value
-        // branching (the old code checked a value logout() never returns, which
-        // made it always flash a spurious "Logout failed" error).
+        // Workspace launcher.
+        AuthNavView.bindAppsBtn(() => AuthNavView.toggleDropdown());
+        AuthNavView.bindOutsideClick(() => AuthNavView.closeDropdown());
+
+        // Mobile drawer dismissal.
+        AuthNavView.bindBackdrop(() => AuthNavView.closeMobile());
+        AuthNavView.bindNavClick(() => AuthNavView.closeMobile());
+
+        // Escape closes whatever is open.
+        AuthNavView.bindEscape(() => {
+            AuthNavView.closeDropdown();
+            AuthNavView.closeMobile();
+        });
+
+        // AuthManager.logout() clears the session and redirects to /login itself.
         AuthNavView.bindLogout(async () => {
             if (window.ToastManager) ToastManager.info('Signing you out…', 1200);
             await AuthNavModel.logout();
         });
-
-        // Close all dropdowns when clicking outside
-        AuthNavView.bindOutsideClick(() => AuthNavView.closeAll());
-
-        // Close all dropdowns on Escape
-        AuthNavView.bindEscapeKey(() => AuthNavView.closeAll());
     }
 
     return { init };
 })();
 
-/* ── Boot ────────────────────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
-    // Guard: only boot if the nav is actually on this page
-    if (document.getElementById('ms-nav')) {
-        AuthNavController.init();
-    }
+    if (window.location.pathname.startsWith('/login')) return;
+    AuthNavController.init();
 });
 
 window.AuthNavController = AuthNavController;

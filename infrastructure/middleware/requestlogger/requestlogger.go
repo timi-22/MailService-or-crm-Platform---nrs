@@ -16,6 +16,7 @@ import (
 // on every scrape / probe.
 var skip = map[string]struct{}{
 	"/api/v1/health": {},
+	"/api/v1/readyz": {},
 	"/health":        {},
 	"/metrics":       {},
 }

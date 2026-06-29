@@ -18,9 +18,6 @@ type User struct {
 	IsHead          string     `gorm:"column:is_head;type:varchar(5);default:'NO'"         json:"is_head"` // "YES" | "NO"
 	Unit            string     `gorm:"column:unit;type:varchar(200)"                       json:"unit"`
 	TaxOffice       string     `gorm:"column:tax_office;type:varchar(200)"                 json:"tax_office"`
-	OfficeID        int        `gorm:"column:office_id;default:0;index"                    json:"office_id"`
-	OfficeName      string     `gorm:"column:office_name;type:varchar(200)"                json:"office_name,omitempty"`
-	OfficeCoverage  string     `gorm:"column:coverage;type:varchar(20)"                    json:"coverage,omitempty"`
 	IsSuperAdmin    bool       `gorm:"column:is_superadmin;default:false;index"            json:"is_superadmin"`
 	DeletedAccount  bool       `gorm:"column:deleted_account;default:false;index"          json:"deleted_account"`
 	DeletionMessage string     `gorm:"column:deletion_message;type:text"                   json:"deletion_message,omitempty"`

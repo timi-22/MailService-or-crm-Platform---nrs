@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"email-service-app/infrastructure/claims"
-	"email-service-app/infrastructure/claims/useclaims"
 	utils "email-service-app/infrastructure/helpers"
 	"email-service-app/infrastructure/internal_services/jwt_service"
 
@@ -17,26 +15,20 @@ import (
 // Config holds the dependencies needed by the auth middleware. It takes the raw
 // *redis.Client (reached via the cache wrapper's embedded handle in the
 // composition root) — the blacklist/active/deleted checks are plain key lookups.
-// Gate (optional) carries the config_allowed_officeids set: when GateEnabled, a
-// token whose office_id is not in the set is refused with 403.
 type Config struct {
-	JWTService  *jwt_service.Service
-	Redis       *goredis.Client
-	Gate        *claims.Gate
-	GateEnabled bool
+	JWTService *jwt_service.Service
+	Redis      *goredis.Client
 }
 
 type middleware struct {
-	jwt         *jwt_service.Service
-	redis       *goredis.Client
-	gate        *claims.Gate
-	gateEnabled bool
+	jwt   *jwt_service.Service
+	redis *goredis.Client
 }
 
 // New returns a Fiber handler that enforces Bearer JWT authentication.
 // On success it writes all user claims into c.Locals via SetUserContext.
 func New(cfg *Config) fiber.Handler {
-	m := &middleware{jwt: cfg.JWTService, redis: cfg.Redis, gate: cfg.Gate, gateEnabled: cfg.GateEnabled}
+	m := &middleware{jwt: cfg.JWTService, redis: cfg.Redis}
 	return m.authenticate
 }
 
@@ -83,16 +75,6 @@ func (m *middleware) authenticate(c *fiber.Ctx) error {
 		})
 	}
 
-	// Office-id gate (config_allowed_officeids). Only enforced when explicitly
-	// enabled; the Gate itself is fail-open when empty, so a not-yet-seeded table
-	// never locks everyone out.
-	if m.gateEnabled && m.gate != nil && !m.gate.Allow(cl.OfficeID) {
-		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-			"success": false,
-			"message": "Your office is not authorised to access this service.",
-		})
-	}
-
 	// Write all user fields into Fiber locals — handlers read these, never re-query DB
 	utils.SetUserContext(c,
 		cl.UserID,
@@ -105,7 +87,6 @@ func (m *middleware) authenticate(c *fiber.Ctx) error {
 		cl.TaxOffice,
 		cl.IsSuperAdmin,
 	)
-	useclaims.SetScope(c, cl)
 
 	return c.Next()
 }

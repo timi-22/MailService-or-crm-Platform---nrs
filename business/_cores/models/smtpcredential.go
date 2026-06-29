@@ -21,10 +21,7 @@ const (
 // to the legacy model.
 type SmtpCredential struct {
 	BaseModel
-	UserID string `json:"user_id"`
-	// OfficeID is the owning user's office, denormalised so the office/region/
-	// national view scope filters the sender directory without joining users.
-	OfficeID   int    `json:"office_id"`
+	UserID     string `json:"user_id"`
 	SenderName string `json:"sender_name"`
 	Address    string `json:"address"`
 	ReplyTo    string `json:"reply_to,omitempty"`

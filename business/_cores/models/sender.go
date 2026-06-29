@@ -2,9 +2,9 @@ package models
 
 // Sender is the unified sender directory: one row per outbound identity across
 // every channel — email over SMTP or Mailgun, SMS, and RCS. It generalises the
-// email-only smtp_credentials into a single office-scoped catalogue, so the four
+// email-only smtp_credentials into a single shared catalogue, so the four
 // "view senders" surfaces (smtp / mailgun / phone / rcs) all list and filter from
-// one table, scoped by the caller's office coverage.
+// one table.
 //
 // The transport SECRET is deliberately NOT stored here. For an SMTP sender the
 // secret stays in smtp_credentials and is referenced by CredentialID; the
@@ -14,7 +14,6 @@ package models
 type Sender struct {
 	BaseModel
 	UserID   string `json:"user_id"`
-	OfficeID int    `json:"office_id"`
 	Channel  string `json:"channel"`  // email | sms | rcs
 	Provider string `json:"provider"` // smtp | mailgun | sms_http | rcs_http
 	// Address is the channel-specific sender identity: the from-address (email),

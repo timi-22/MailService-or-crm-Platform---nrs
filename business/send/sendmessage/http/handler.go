@@ -9,7 +9,6 @@ import (
 
 	"email-service-app/business/_cores/models"
 	"email-service-app/business/send/sendmessage"
-	"email-service-app/infrastructure/claims/useclaims"
 	utils "email-service-app/infrastructure/helpers"
 
 	"github.com/gofiber/fiber/v2"
@@ -22,14 +21,15 @@ import (
 func Handler(uc sendmessage.UseCase) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		var req struct {
-			Channel     string             `json:"channel"`
-			Provider    string             `json:"provider"`
-			Sender      string             `json:"sender"`
-			ContentType string             `json:"content_type"`
-			Text        string             `json:"text"`
-			RCS         *models.RCSMessage `json:"rcs"`
-			Recipients  []string           `json:"recipients"`
-			JobID       string             `json:"job_id"`
+			Tag         string                  `json:"campaign_tag"`
+			Channel     string                  `json:"channel"`
+			Provider    string                  `json:"provider"`
+			Sender      string                  `json:"sender"`
+			ContentType string                  `json:"content_type"`
+			Text        string                  `json:"text"`
+			RCS         *models.RCSMessage      `json:"rcs"`
+			Recipients  []sendmessage.Recipient `json:"recipients"`
+			JobID       string                  `json:"job_id"`
 		}
 		if err := c.BodyParser(&req); err != nil {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "message": "Invalid request body"})
@@ -44,7 +44,7 @@ func Handler(uc sendmessage.UseCase) fiber.Handler {
 
 		out, err := uc.Execute(c.UserContext(), sendmessage.Input{
 			UserID:      utils.GetUserID(c),
-			OfficeID:    useclaims.OfficeID(c),
+			Tag:         req.Tag,
 			Channel:     req.Channel,
 			Provider:    req.Provider,
 			Sender:      req.Sender,

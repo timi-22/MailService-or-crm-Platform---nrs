@@ -1,55 +1,102 @@
-/* email-deliverability/js/controller.js — E-mailing Client */
+/* email-deliverability/js/controller.js — NRS Campaign Tool suppression ledger */
 'use strict';
 
-const EmailDeliverabilityController = (() => {
-    let _searchTimer = null;
+const DeliverController = (() => {
+    const _debouncedSearch = MSUI.debounce(() => {
+        const val = document.getElementById('dlv-search')?.value || '';
+        if (DeliverModel.setSearch(val)) _loadTable();
+    }, 300);
 
+    /* ── Boot ────────────────────────────────────────────────────────── */
     async function init() {
-        EmailDeliverabilityView.renderShell();
-        _bindControls();
-        await _load();
+        if (!AuthManager.requireAuth()) return;
+
+        DeliverView.renderLoading();
+
+        try {
+            const { items, total, threshold } = await DeliverModel.fetchPage();
+            const state = DeliverModel.getState();
+            DeliverView.renderShell();
+            DeliverView.renderMeta(state);
+            DeliverView.renderPageSizeSelect(state.limit);
+            DeliverView.renderTable(items, state);
+            DeliverView.renderPagination(state);
+            _bindControls();
+        } catch (err) {
+            console.error('Deliverability init error:', err);
+            DeliverView.renderError(err.message);
+            document.addEventListener('click', e => {
+                if (e.target.closest('[data-dlv-retry]')) init();
+            }, { once: true });
+        }
     }
 
+    /* ── Load table region only (shell stays, search keeps focus) ────── */
+    async function _loadTable() {
+        DeliverView.renderTableLoading();
+        try {
+            const { items } = await DeliverModel.fetchPage();
+            const state = DeliverModel.getState();
+            DeliverView.renderMeta(state);
+            DeliverView.renderTable(items, state);
+            DeliverView.renderPagination(state);
+            _bindPagerButtons();
+        } catch (err) {
+            console.error('Deliverability load error:', err);
+            ToastManager.error(err.message || 'Failed to load ledger.');
+        }
+    }
+
+    /* ── Wire up controls (called after shell render) ────────────────── */
     function _bindControls() {
-        // Debounced search — re-query 300ms after the last keystroke (resets to page 1).
-        const search = document.getElementById('ed-search');
-        if (search) {
-            search.addEventListener('input', () => {
-                clearTimeout(_searchTimer);
-                _searchTimer = setTimeout(() => {
-                    if (EmailDeliverabilityModel.setSearch(EmailDeliverabilityView.getSearchValue())) {
-                        _load();
-                    }
-                }, 300);
+        const searchEl = document.getElementById('dlv-search');
+        if (searchEl) searchEl.addEventListener('input', _debouncedSearch);
+
+        const limitEl = document.getElementById('dlv-limit');
+        if (limitEl) {
+            limitEl.addEventListener('change', () => {
+                if (DeliverModel.setLimit(limitEl.value)) _loadTable();
             });
         }
 
-        document.getElementById('ed-prev')?.addEventListener('click', () => {
-            if (EmailDeliverabilityModel.prevPage()) _load();
+        _bindPagerButtons();
+
+        // Table action delegation (remove buttons)
+        document.addEventListener('click', _handleTableClick);
+    }
+
+    function _bindPagerButtons() {
+        document.getElementById('dlv-prev')?.addEventListener('click', () => {
+            if (DeliverModel.prevPage()) _loadTable();
         });
-        document.getElementById('ed-next')?.addEventListener('click', () => {
-            if (EmailDeliverabilityModel.nextPage()) _load();
+        document.getElementById('dlv-next')?.addEventListener('click', () => {
+            if (DeliverModel.nextPage()) _loadTable();
         });
     }
 
-    async function _load() {
-        EmailDeliverabilityView.renderLoading();
-        try {
-            const items = await EmailDeliverabilityModel.fetchPage();
-            EmailDeliverabilityView.renderStats();
-            items.length
-                ? EmailDeliverabilityView.renderTable(items)
-                : EmailDeliverabilityView.renderEmpty();
-            EmailDeliverabilityView.updatePager();
-        } catch (err) {
-            console.error('EmailDeliverability load error:', err);
-            EmailDeliverabilityView.renderError(err.message || 'Failed to load deliverability ledger');
-            EmailDeliverabilityView.showToast(err.message || 'Failed to load deliverability ledger', 'error');
-        }
+    /* ── Remove (un-suppress) a ledger entry ─────────────────────────── */
+    function _handleTableClick(e) {
+        const btn = e.target.closest('[data-dlv-remove]');
+        if (!btn) return;
+        const email = btn.getAttribute('data-dlv-remove');
+        if (!email) return;
+
+        DeliverView.openRemoveModal(email, async () => {
+            btn.disabled = true;
+            try {
+                const json = await DeliverModel.deleteEntry(email);
+                ToastManager.success(json.message || `${email} removed from suppression ledger.`);
+                await _loadTable();
+            } catch (err) {
+                console.error('Remove error:', err);
+                ToastManager.error(err.message || 'Failed to remove entry.');
+                btn.disabled = false;
+            }
+        });
     }
 
     return { init };
 })();
 
-document.addEventListener('DOMContentLoaded', EmailDeliverabilityController.init);
-window.EmailDeliverabilityController = EmailDeliverabilityController;
+document.addEventListener('DOMContentLoaded', DeliverController.init);
+window.DeliverController = DeliverController;

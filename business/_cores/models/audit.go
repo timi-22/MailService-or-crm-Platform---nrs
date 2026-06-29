@@ -8,6 +8,7 @@ import "time"
 // audit view binds to.
 //
 //   - actor_id  → the user uuid that performed the action ("" for system).
+//   - actor_ir  → the actor's IR number (the human id the audit view leads with).
 //   - actor_tag → a human label (the user's name or email, or "system").
 //   - action    → a dotted verb, e.g. "template.create", "send.dispatch".
 //   - target    → the affected resource (an id, an email, or a path).
@@ -16,6 +17,7 @@ import "time"
 type AuditLog struct {
 	BaseModel
 	ActorID  string    `json:"actor_id,omitempty"`
+	ActorIR  string    `json:"actor_ir,omitempty"`
 	ActorTag string    `json:"actor_tag"`
 	Action   string    `json:"action"`
 	Target   string    `json:"target"`

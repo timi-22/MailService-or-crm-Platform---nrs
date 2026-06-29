@@ -167,17 +167,23 @@ func replaceBareURL(body, nrsURL, trackClick, _ string) string {
 
 // ─── Database recording ───────────────────────────────────────────────────────
 
-// RecordOpen marks the EmailLog row as opened (viewed=true, viewed_at=now).
-// Called by the GET /track-email/open handler. Best-effort.
+// RecordOpen marks the EmailLog row as opened AND delivered: a loaded pixel is the
+// only signal that the message actually reached an inbox, so the first open sets
+// viewed/viewed_at, delivered/delivered_at, and advances the status to "delivered".
+// Called by the GET /track-email/open handler. Best-effort. The guard skips rows that
+// are already viewed (idempotent first-open) or already clicked (a stronger state we
+// must not downgrade).
 func (s *Service) RecordOpen(ctx context.Context, emailLogID string) {
 	now := time.Now()
 	if err := s.db.WithContext(ctx).
 		Model(&pmodels.EmailLog{}).
-		Where("id = ? AND viewed = false", emailLogID).
+		Where("id = ? AND viewed = false AND status <> 'clicked'", emailLogID).
 		Updates(map[string]interface{}{
-			"viewed":    true,
-			"viewed_at": &now,
-			"status":    "viewed",
+			"viewed":       true,
+			"viewed_at":    &now,
+			"delivered":    true,
+			"delivered_at": &now,
+			"status":       "delivered",
 		}).Error; err != nil {
 		s.logger.Warn("tracking: failed to record open",
 			zap.String("email_log_id", emailLogID),
@@ -186,17 +192,21 @@ func (s *Service) RecordOpen(ctx context.Context, emailLogID string) {
 	}
 }
 
-// RecordClick marks the EmailLog row as clicked (clicked=true, clicked_at=now).
-// Called by the GET /track-email/click handler before redirecting. Best-effort.
+// RecordClick marks the EmailLog row as clicked (clicked=true, clicked_at=now) and,
+// because a click also proves the message was delivered, sets delivered=true while
+// preserving any earlier open's delivered_at via COALESCE. Called by the GET
+// /track-email/click handler before redirecting. Best-effort.
 func (s *Service) RecordClick(ctx context.Context, emailLogID string) {
 	now := time.Now()
 	if err := s.db.WithContext(ctx).
 		Model(&pmodels.EmailLog{}).
 		Where("id = ?", emailLogID).
 		Updates(map[string]interface{}{
-			"clicked":    true,
-			"clicked_at": &now,
-			"status":     "clicked",
+			"clicked":      true,
+			"clicked_at":   &now,
+			"delivered":    true,
+			"delivered_at": gorm.Expr("COALESCE(delivered_at, ?)", now),
+			"status":       "clicked",
 		}).Error; err != nil {
 		s.logger.Warn("tracking: failed to record click",
 			zap.String("email_log_id", emailLogID),

@@ -22,10 +22,6 @@ type EmailLog struct {
 	BaseModel
 	CampaignID string `json:"campaign_id"`
 	UserID     string `json:"user_id"`
-	// OfficeID is the sending user's office at send time, denormalised onto the row
-	// so the office/region/national view scope can filter past-emails without
-	// joining users. Stamped at write time; 0 means unknown/legacy.
-	OfficeID int `json:"office_id"`
 	// Channel/Provider default to email/smtp; the email pipeline never sets them
 	// to anything else, so existing rows and the wire contract are unchanged. They
 	// exist so a single unified "messages" view can join email_logs with the
@@ -35,7 +31,13 @@ type EmailLog struct {
 	FromAddress string `json:"from_address"`
 	ReplyTo     string `json:"reply_to"`
 	ToAddress   string `json:"to_address"`
-	Subject     string `json:"subject"`
+	// SerialNumber is the recipient's free-text serial from the wizard/spreadsheet,
+	// denormalised onto the row so Past Campaigns can search by serial without a join.
+	SerialNumber string `json:"serial_number"`
+	// Tag is the denormalised campaign tag, copied from the parent campaign at send time
+	// so the grouped/searchable Past Campaigns view never joins back to campaigns.
+	Tag     string `json:"campaign_tag"`
+	Subject string `json:"subject"`
 	// Body is the ACTUAL email sent to this recipient — the template body after the
 	// per-recipient taxpayer merge (@name, @taxid, …). Stored so the recipient log
 	// shows the exact message delivered (the pre-merge template lives on the campaign).
@@ -56,13 +58,12 @@ type EmailLog struct {
 }
 
 // DeliveryCounts is an all-time aggregate of one user's per-recipient email
-// outcomes — the raw material behind the dashboard summary cards. Sent counts
-// every dispatched row (sent_at set); Delivered/Bounced/Failed are the
-// boolean-flag subtotals. Computed by a single grouped query, never by
+// outcomes — the raw material behind the dashboard's headline send/deliver/click
+// metrics. Sent counts every dispatched row (sent_at set); Delivered and Clicked are
+// the boolean-flag subtotals. Computed by a single grouped query, never by
 // materialising rows.
 type DeliveryCounts struct {
 	Sent      int
 	Delivered int
-	Bounced   int
-	Failed    int
+	Clicked   int
 }

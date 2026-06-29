@@ -2,7 +2,6 @@ package http
 
 import (
 	"email-service-app/business/smtpcredential/testandadd"
-	"email-service-app/infrastructure/claims/useclaims"
 	utils "email-service-app/infrastructure/helpers"
 
 	"github.com/gofiber/fiber/v2"
@@ -34,7 +33,6 @@ func Handler(uc testandadd.UseCase) fiber.Handler {
 
 		out, err := uc.Execute(c.UserContext(), testandadd.Input{
 			UserID:     utils.GetUserID(c),
-			OfficeID:   useclaims.OfficeID(c),
 			SenderName: b.SenderName,
 			Address:    b.Address,
 			ReplyTo:    b.ReplyTo,

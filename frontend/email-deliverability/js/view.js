@@ -1,217 +1,209 @@
-/* email-deliverability/js/view.js — E-mailing Client */
+/* email-deliverability/js/view.js — NRS Campaign Tool suppression ledger */
 'use strict';
 
-const EmailDeliverabilityView = (() => {
+const DeliverView = (() => {
     const mount = () => document.getElementById('app');
+    const { esc, fmtNum, fmtDateTime, truncate, badge, pageSizeSelectHTML, spinner, emptyState, errorState, modal } = MSUI;
 
-    function _esc(str) {
-        const d = document.createElement('div');
-        d.textContent = String(str ?? '');
-        return d.innerHTML;
+    /* ── Full-page loading (before shell is rendered) ───────────────── */
+    function renderLoading() {
+        const el = mount();
+        if (el) el.innerHTML = `<div class="ms-container">${spinner('Loading ledger…')}</div>`;
     }
 
-    function _fmt(n) {
-        return Number(n || 0).toLocaleString();
+    /* ── Full-page error (before shell is rendered) ──────────────────── */
+    function renderError(msg) {
+        const el = mount();
+        if (el) el.innerHTML = `<div class="ms-container">${errorState(msg, 'data-dlv-retry')}</div>`;
     }
 
-    // Go marshals a never-failed/zero time as 0001-01-01T…; treat anything before 2000
-    // as "no date" so the column reads cleanly.
-    function _fmtDate(iso) {
-        if (!iso) return '—';
-        const d = new Date(iso);
-        if (isNaN(d.getTime()) || d.getFullYear() < 2000) return '—';
-        return d.toLocaleString(undefined, {
-            year: 'numeric', month: 'short', day: 'numeric',
-            hour: '2-digit', minute: '2-digit',
-        });
-    }
-
-    // Recipient-type tag → label. Unknown/blank falls back to a neutral dash.
-    function _typeLabel(t) {
-        switch (t) {
-            case 'taxpayer':   return 'Taxpayer';
-            case 'staff':      return 'Staff';
-            case 'consultant': return 'Consultant';
-            default:           return t ? t : '—';
-        }
-    }
-
-    /* ── Shell: rendered ONCE so the search box keeps focus across refreshes ── */
+    /* ── Shell — rendered ONCE so search box keeps focus on refresh ──── */
     function renderShell() {
         const el = mount();
         if (!el) return;
         el.innerHTML = `
-            <div class="ed-page">
-                <div class="ed-container ms-container">
-                    <div class="ed-header">
-                        <div class="ed-header__left">
-                            <span class="ed-header__eyebrow">E-mailing Client</span>
-                            <h1 class="ed-header__title">Email Deliverability</h1>
-                            <p class="ed-header__sub">Addresses that have bounced — searchable by email or recipient id. An address is suppressed once its failures exceed the threshold.</p>
-                        </div>
-                        <div class="ed-search">
-                            <svg class="ed-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                            </svg>
-                            <input class="ed-search__input" type="search" id="ed-search"
-                                   placeholder="Search email or recipient id…" autocomplete="off" spellcheck="false">
-                        </div>
-                    </div>
-
-                    <div id="ed-stats"></div>
-                    <div id="ed-table-mount"></div>
-
-                    <div class="ed-pager" id="ed-pager" style="display:none">
-                        <button class="ed-btn ed-btn--ghost" id="ed-prev" type="button">‹ Prev</button>
-                        <span class="ed-pager__info" id="ed-page-info">—</span>
-                        <button class="ed-btn ed-btn--ghost" id="ed-next" type="button">Next ›</button>
+            <div class="ms-container ms-page">
+                <div class="ms-page-head">
+                    <div class="ms-page-head__left">
+                        <span class="ms-eyebrow">NRS Campaign Tool</span>
+                        <h1 class="ms-page-title">Deliverability</h1>
+                        <p class="ms-page-sub">Admin suppression ledger — addresses that have failed repeatedly and may be auto-suppressed.</p>
                     </div>
                 </div>
+
+                <div class="dlv-meta" id="dlv-meta"></div>
+
+                <div class="ms-toolbar dlv-toolbar">
+                    <div class="ms-search">
+                        <svg class="ms-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        <input class="ms-input" type="search" id="dlv-search"
+                               placeholder="Search by email…" autocomplete="off" spellcheck="false" aria-label="Search by email">
+                    </div>
+                    <div id="dlv-page-size-wrap"></div>
+                </div>
+
+                <div id="dlv-table"></div>
+                <div id="dlv-pagination"></div>
             </div>
         `;
     }
 
-    /* Stats strip — tracked total + the active suppression threshold. */
-    function renderStats() {
-        const host = document.getElementById('ed-stats');
+    /* ── Meta strip: threshold info + total count ────────────────────── */
+    function renderMeta(state) {
+        const host = document.getElementById('dlv-meta');
         if (!host) return;
-        const total     = EmailDeliverabilityModel.getTotal();
-        const threshold = EmailDeliverabilityModel.getThreshold();
         host.innerHTML = `
-            <div class="ed-stats">
-                <div class="ed-stat">
-                    <div class="ed-stat__label">Tracked Addresses</div>
-                    <div class="ed-stat__value">${_fmt(total)}</div>
-                </div>
-                <div class="ed-stat">
-                    <div class="ed-stat__label">Suppress Threshold</div>
-                    <div class="ed-stat__value">${_fmt(threshold)}</div>
-                    <div class="ed-stat__hint">failures &gt; ${_fmt(threshold)} → not sent</div>
-                </div>
-            </div>
+            <span class="dlv-meta__item">
+                <span class="dlv-meta__label">Total tracked</span>
+                <span class="dlv-meta__value">${esc(fmtNum(state.total))}</span>
+            </span>
+            <span class="dlv-meta__sep" aria-hidden="true"></span>
+            <span class="dlv-meta__item">
+                <span class="dlv-meta__label">Auto-suppressed after</span>
+                <span class="dlv-meta__value">${esc(fmtNum(state.threshold))}</span>
+                <span style="font-size:0.72rem">failures</span>
+            </span>
         `;
     }
 
-    /* Table of ledger rows for the current page. */
-    function renderTable(items) {
-        const host = document.getElementById('ed-table-mount');
+    /* ── Page-size select ────────────────────────────────────────────── */
+    function renderPageSizeSelect(current) {
+        const host = document.getElementById('dlv-page-size-wrap');
         if (!host) return;
-        const offset = (EmailDeliverabilityModel.getPage() - 1) * EmailDeliverabilityModel.getLimit();
+        host.innerHTML = pageSizeSelectHTML(current, 'id="dlv-limit" aria-label="Rows per page"');
+    }
 
-        const rows = items.map((item, idx) => {
-            const suppressed = !!item.suppressed;
-            const statusCls  = suppressed ? 'ed-badge--suppressed' : 'ed-badge--active';
-            const statusTxt  = suppressed ? 'Suppressed' : 'Active';
-            const countCls   = suppressed ? 'ed-count--bad' : 'ed-count';
-            const typeTag    = item.recipient_type ? _esc(item.recipient_type) : 'none';
+    /* ── Table ───────────────────────────────────────────────────────── */
+    function renderTable(items, state) {
+        const host = document.getElementById('dlv-table');
+        if (!host) return;
+
+        if (!items.length) {
+            host.innerHTML = emptyState(
+                state.q ? 'No results' : 'No suppressed addresses',
+                state.q ? `No entries match "${esc(state.q)}".` : 'No delivery failures have been recorded.'
+            );
+            return;
+        }
+
+        const offset = (state.page - 1) * state.limit;
+        const rows = items.map((item, i) => {
+            const atThreshold = item.failure_count >= state.threshold && state.threshold > 0;
+            const countHtml = atThreshold
+                ? `<span class="dlv-count--warn">${esc(fmtNum(item.failure_count))}</span>`
+                : `<span class="dlv-count">${esc(fmtNum(item.failure_count))}</span>`;
+            const statusHtml = item.suppressed
+                ? badge('Suppressed', 'bad')
+                : badge('Monitoring', 'muted');
+            const reasonTxt = item.last_reason ? truncate(item.last_reason, 60) : '—';
+
             return `
-                <tr class="${suppressed ? 'ed-row--suppressed' : ''}">
-                    <td class="td-idx">${offset + idx + 1}</td>
-                    <td><span class="ed-email">${_esc(item.email_address)}</span></td>
-                    <td>
-                        <div class="ed-recipient">
-                            <span class="ed-recipient__id">${_esc(item.recipient_id || '—')}</span>
-                            <span class="ed-type ed-type--${typeTag}">${_esc(_typeLabel(item.recipient_type))}</span>
-                        </div>
+                <tr>
+                    <td class="ms-mono" style="color:var(--text-muted);width:3rem;text-align:right">${offset + i + 1}</td>
+                    <td><span class="dlv-email">${esc(item.email_address)}</span></td>
+                    <td>${esc(item.recipient_type || '—')}</td>
+                    <td>${countHtml}</td>
+                    <td><span class="dlv-reason" title="${esc(item.last_reason || '')}">${esc(reasonTxt)}</span></td>
+                    <td class="ms-mono">${esc(fmtDateTime(item.last_failed_at))}</td>
+                    <td>${statusHtml}</td>
+                    <td class="ms-cell-actions">
+                        <button class="ms-btn ms-btn--danger ms-btn--sm"
+                                data-dlv-remove="${esc(item.email_address)}"
+                                title="Remove ${esc(item.email_address)} from suppression ledger">
+                            Remove
+                        </button>
                     </td>
-                    <td><span class="${countCls}">${_fmt(item.failure_count)}</span></td>
-                    <td><span class="ed-reason" title="${_esc(item.last_reason || '')}">${_esc(item.last_reason || '—')}</span></td>
-                    <td><span class="ed-date">${_esc(_fmtDate(item.last_failed_at))}</span></td>
-                    <td><span class="ed-badge ${statusCls}">${statusTxt}</span></td>
-                </tr>
-            `;
+                </tr>`;
         }).join('');
 
         host.innerHTML = `
-            <div class="ed-table-section">
-                <div class="ed-section-head">
-                    <span class="ed-section-label">Ledger</span>
-                    <div class="ed-section-line"></div>
-                </div>
-                <div class="ed-table-card">
-                    <div class="ed-table-wrap">
-                        <table class="ed-table">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>Email Address</th>
-                                    <th>Recipient</th>
-                                    <th>Failures</th>
-                                    <th>Last Reason</th>
-                                    <th>Last Failed</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>${rows}</tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        `;
+            <div class="ms-table-wrap">
+                <table class="ms-table">
+                    <thead>
+                        <tr>
+                            <th style="width:3rem;text-align:right">#</th>
+                            <th>Email</th>
+                            <th>Type</th>
+                            <th>Failures</th>
+                            <th>Last Reason</th>
+                            <th>Last Failed</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>`;
     }
 
-    function renderLoading() {
-        const host = document.getElementById('ed-table-mount');
+    /* ── Table-region loading spinner (keeps shell intact) ───────────── */
+    function renderTableLoading() {
+        const host = document.getElementById('dlv-table');
+        if (host) host.innerHTML = spinner('Loading…');
+    }
+
+    /* ── Pagination ──────────────────────────────────────────────────── */
+    function renderPagination(state) {
+        const host = document.getElementById('dlv-pagination');
         if (!host) return;
+        const pages = DeliverModel.totalPages();
+        if (pages <= 1 && state.total === 0) { host.innerHTML = ''; return; }
+
         host.innerHTML = `
-            <div class="ed-loading">
-                <div class="ed-loading__spinner"></div>
-                <span>Loading ledger&hellip;</span>
-            </div>
-        `;
+            <div class="ms-pagination">
+                <span class="ms-pagination__info">
+                    Page ${esc(String(state.page))} of ${esc(String(pages))} &mdash; ${esc(fmtNum(state.total))} total
+                </span>
+                <div class="ms-pagination__controls">
+                    <button class="ms-btn ms-btn--ghost ms-btn--sm" id="dlv-prev"
+                            ${state.page <= 1 ? 'disabled' : ''}>&#8249; Prev</button>
+                    <button class="ms-btn ms-btn--ghost ms-btn--sm" id="dlv-next"
+                            ${state.page >= pages ? 'disabled' : ''}>Next &#8250;</button>
+                </div>
+            </div>`;
     }
 
-    function renderEmpty() {
-        const host = document.getElementById('ed-table-mount');
-        if (!host) return;
-        const searching = !!EmailDeliverabilityModel.getSearch();
-        host.innerHTML = `
-            <div class="ed-empty">
-                ${searching
-                    ? 'No addresses match your search.'
-                    : 'No delivery failures recorded yet. Every address is deliverable.'}
-            </div>
-        `;
-    }
+    /* ── Confirm-remove modal ────────────────────────────────────────── */
+    function openRemoveModal(emailAddress, onConfirm) {
+        const { close } = modal.open({
+            title: 'Remove from suppression ledger',
+            size:  'sm',
+            body: `<p style="font-size:0.875rem;color:var(--text-secondary);line-height:1.6;margin:0">
+                Remove <strong>${esc(emailAddress)}</strong> from the suppression ledger?
+                They'll be eligible to receive mail again.
+            </p>`,
+            footer: `
+                <button class="ms-btn ms-btn--ghost" id="dlv-modal-cancel">Cancel</button>
+                <button class="ms-btn ms-btn--danger" id="dlv-modal-confirm">Remove</button>
+            `,
+        });
 
-    function renderError(message) {
-        const host = document.getElementById('ed-table-mount');
-        if (!host) return;
-        host.innerHTML = `<div class="ed-error">${_esc(message || 'Something went wrong.')}</div>`;
-    }
-
-    /* Pager — visible only when there is more than one page. */
-    function updatePager() {
-        const pager = document.getElementById('ed-pager');
-        const info  = document.getElementById('ed-page-info');
-        const prev  = document.getElementById('ed-prev');
-        const next  = document.getElementById('ed-next');
-        if (!pager || !info || !prev || !next) return;
-
-        const page  = EmailDeliverabilityModel.getPage();
-        const pages = EmailDeliverabilityModel.totalPages();
-
-        pager.style.display = pages > 1 ? 'flex' : 'none';
-        info.textContent    = `Page ${page} of ${pages}`;
-        prev.disabled       = page <= 1;
-        next.disabled       = page >= pages;
-    }
-
-    function getSearchValue() {
-        return document.getElementById('ed-search')?.value || '';
-    }
-
-    function showToast(message, type) {
-        if (typeof ToastManager !== 'undefined') {
-            type === 'success' ? ToastManager.success(message) : ToastManager.error(message);
-        }
+        document.getElementById('dlv-modal-cancel').addEventListener('click', close);
+        const confirmBtn = document.getElementById('dlv-modal-confirm');
+        confirmBtn.addEventListener('click', async () => {
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'Removing…';
+            try {
+                await onConfirm();
+            } finally {
+                close();
+            }
+        });
     }
 
     return {
-        renderShell, renderStats, renderTable,
-        renderLoading, renderEmpty, renderError,
-        updatePager, getSearchValue, showToast,
+        renderLoading,
+        renderError,
+        renderShell,
+        renderMeta,
+        renderPageSizeSelect,
+        renderTable,
+        renderTableLoading,
+        renderPagination,
+        openRemoveModal,
     };
 })();
 
-window.EmailDeliverabilityView = EmailDeliverabilityView;
+window.DeliverView = DeliverView;

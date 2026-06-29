@@ -19,10 +19,11 @@ type UseCase struct {
 // Execute returns the audit page matching the filter.
 func (uc UseCase) Execute(ctx context.Context, in Input) (Output, error) {
 	logs, err := uc.Repo.List(ctx, contracts.AuditQuery{
-		Action: in.Action,
-		Actor:  in.Actor,
-		Limit:  in.Limit,
-		Offset: in.Offset,
+		Action:   in.Action,
+		Actor:    in.Actor,
+		Limit:    in.Limit,
+		BeforeAt: in.BeforeAt,
+		BeforeID: in.BeforeID,
 	})
 	if err != nil {
 		return Output{}, err

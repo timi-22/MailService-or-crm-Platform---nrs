@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	domain "email-service-app/business/_cores/models"
@@ -24,20 +25,36 @@ type MessageLogRepo struct {
 // the send feature's write/read port and the dashboard's SMS-summary read port.
 var (
 	_ sendcontracts.MessageLogRepo        = (*MessageLogRepo)(nil)
+	_ sendcontracts.MessageLogRetryRepo   = (*MessageLogRepo)(nil)
 	_ dashboardcontracts.MessageLogReader = (*MessageLogRepo)(nil)
 )
 
 // NewMessageLogRepo adopts a live gorm handle.
 func NewMessageLogRepo(db *gorm.DB) *MessageLogRepo { return &MessageLogRepo{db: db} }
 
-// Create inserts a new message-log row (status "queued") and writes the minted id
-// + timestamps back.
-func (r *MessageLogRepo) Create(ctx context.Context, l *domain.MessageLog) error {
-	p := mappers.MessageLogToPersistence(*l)
-	if err := r.db.WithContext(ctx).Create(&p).Error; err != nil {
+// messageLogInsertBatch sub-batches a bulk insert so one INSERT never exceeds
+// PostgreSQL's 65535 bind-parameter ceiling: message_logs has ~22 columns, so
+// 1,000 rows ≈ 22k parameters — comfortably under the limit with headroom.
+const messageLogInsertBatch = 1000
+
+// CreateBatch bulk-inserts a chunk of queued message-log rows and writes each
+// minted id + timestamps back onto the corresponding slice element. The dispatch
+// producer feeds one ≤20,000-recipient chunk at a time; this sub-batches the
+// INSERT itself.
+func (r *MessageLogRepo) CreateBatch(ctx context.Context, logs []*domain.MessageLog) error {
+	if len(logs) == 0 {
+		return nil
+	}
+	ps := make([]pmodels.MessageLog, len(logs))
+	for i, l := range logs {
+		ps[i] = mappers.MessageLogToPersistence(*l)
+	}
+	if err := r.db.WithContext(ctx).CreateInBatches(&ps, messageLogInsertBatch).Error; err != nil {
 		return err
 	}
-	*l = mappers.MessageLogToDomain(p)
+	for i := range ps {
+		*logs[i] = mappers.MessageLogToDomain(ps[i])
+	}
 	return nil
 }
 
@@ -64,6 +81,35 @@ func (r *MessageLogRepo) RecordResult(ctx context.Context, id, status, providerM
 		Model(&pmodels.MessageLog{}).
 		Where("id = ?", id).
 		Updates(updates).Error
+}
+
+// FindByID loads one message-log row by primary key for the retry use-case (which
+// rebuilds the send job from it). A miss maps the GORM not-found onto the boundary
+// sentinel sendcontracts.ErrLogNotFound so the use-case never sees a driver error.
+func (r *MessageLogRepo) FindByID(ctx context.Context, id string) (domain.MessageLog, error) {
+	var p pmodels.MessageLog
+	if err := r.db.WithContext(ctx).First(&p, "id = ?", id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return domain.MessageLog{}, sendcontracts.ErrLogNotFound
+		}
+		return domain.MessageLog{}, err
+	}
+	return mappers.MessageLogToDomain(p), nil
+}
+
+// ResetForRetry returns a failed row to "queued" and clears its failure outcome
+// (the failed flag + error_reason) so a re-queued job reprocesses it cleanly. A map
+// update is used so the false/zero values are actually written (a struct update
+// would skip them).
+func (r *MessageLogRepo) ResetForRetry(ctx context.Context, id string) error {
+	return r.db.WithContext(ctx).
+		Model(&pmodels.MessageLog{}).
+		Where("id = ?", id).
+		Updates(map[string]interface{}{
+			"status":       domain.MsgStatusQueued,
+			"failed":       false,
+			"error_reason": "",
+		}).Error
 }
 
 // ListByCampaign returns one page of a campaign's message logs (newest first) plus

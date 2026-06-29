@@ -36,11 +36,15 @@ type CampaignRepo interface {
 }
 
 // EmailLogRepo is the persistence port for the per-recipient log rows: the dispatch
-// use-case creates one row per recipient (status "queued"), which the worker later
-// transitions to "sent" / "failed".
+// use-case creates one queued row per recipient, which the worker later transitions
+// to "sent" / "failed".
 type EmailLogRepo interface {
-	// Create inserts a new email-log row (status "queued") for one recipient.
-	Create(ctx context.Context, l *models.EmailLog) error
+	// CreateBatch bulk-inserts one chunk of queued log rows (the dispatch producer
+	// feeds it ≤20,000 at a time), minting each row's id back onto the slice element
+	// so the caller can inject per-recipient tracking and reference the id on the
+	// queue job. The adapter sub-batches the INSERT to respect the database's
+	// per-statement parameter limit.
+	CreateBatch(ctx context.Context, logs []*models.EmailLog) error
 }
 
 // AttachmentRepo is the persistence port for attachment metadata. Upload writes
@@ -70,10 +74,28 @@ type SenderRepo interface {
 	// sent_count DESC (the sender picker order).
 	ListByUser(ctx context.Context, userID string) ([]models.SmtpCredential, error)
 
-	// FindBySenderID loads one credential by id. A miss returns (nil, nil) so the
-	// caller can fall back to mock/dev sending without treating it as an error.
+	// FindBySenderID loads one credential by its smtp_credentials id (the
+	// credential_id a directory row points at). A miss returns (nil, nil) so the
+	// caller can fall through to the default sender.
 	FindBySenderID(ctx context.Context, senderID string) (*models.SmtpCredential, error)
 
 	// IncrementSentCount atomically bumps sent_count on a credential.
 	IncrementSentCount(ctx context.Context, id string) error
+}
+
+// SenderDirectory is the send feature's view of the unified senders directory
+// (the senders table the compose picker lists from). A dispatch names a directory
+// id (senders.id); this port turns it into the directory row — which carries the
+// credential_id pointing at the smtp_credentials row holding the real server
+// config — and supplies the default email sender used when a dispatch names none.
+// Satisfied by the same SendersRepo adapter that backs the senders feature, with
+// neither feature importing the other.
+type SenderDirectory interface {
+	// Get loads one directory row by its senders.id. A miss returns a non-nil error.
+	Get(ctx context.Context, senderID string) (models.Sender, error)
+
+	// DefaultEmailSender returns the email sender a dispatch falls back to when it
+	// names none: the default active email row, or — when none is flagged default —
+	// the most-used active one. A miss returns a non-nil error.
+	DefaultEmailSender(ctx context.Context) (models.Sender, error)
 }

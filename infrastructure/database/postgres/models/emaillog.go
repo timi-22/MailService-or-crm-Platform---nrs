@@ -8,10 +8,6 @@ type EmailLog struct {
 	BaseModel  `gorm:"embedded"`
 	CampaignID string `gorm:"column:campaign_id;type:varchar(36);not null;index"    json:"campaign_id"`
 	UserID     string `gorm:"column:user_id;type:varchar(36);not null;index"        json:"user_id"`
-	// OfficeID — denormalised sender office for the view scope. default 0 so
-	// AutoMigrate backfills legacy rows; the composite (office_id, sent_at) read
-	// index is created in migrations.createIndexes.
-	OfficeID int `gorm:"column:office_id;not null;default:0" json:"office_id"`
 	// Channel/Provider default to email/smtp; the email path never changes them, so
 	// existing rows + the wire contract are unchanged. They let a unified messages
 	// view union email_logs with message_logs without forking the read model.
@@ -20,7 +16,13 @@ type EmailLog struct {
 	FromAddress string `gorm:"column:from_address;type:varchar(200);not null;index"  json:"from_address"`
 	ReplyTo     string `gorm:"column:reply_to;type:varchar(200)"                     json:"reply_to"`
 	ToAddress   string `gorm:"column:to_address;type:varchar(200);not null;index"    json:"to_address"`
-	Subject     string `gorm:"column:subject;type:varchar(500)"                      json:"subject"`
+	// SerialNumber — denormalised recipient serial so Past Campaigns can search by it
+	// without a join. Nullable/blank for legacy rows; indexed for the search filter.
+	SerialNumber string `gorm:"column:serial_number;type:varchar(100);index"         json:"serial_number"`
+	// Tag — denormalised campaign tag so the grouped/search Past Campaigns view filters
+	// and groups by tag without joining campaigns.
+	Tag     string `gorm:"column:campaign_tag;type:varchar(200);index"           json:"campaign_tag"`
+	Subject string `gorm:"column:subject;type:varchar(500)"                      json:"subject"`
 	// Body — the actual personalised email sent to this recipient (template after the
 	// taxpayer merge). text, nullable so AutoMigrate backfills legacy rows with NULL.
 	Body          string     `gorm:"column:body;type:text"                                 json:"body"`

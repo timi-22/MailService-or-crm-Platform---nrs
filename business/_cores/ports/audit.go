@@ -11,6 +11,7 @@ import "context"
 // one to leave a trail of who did what.
 type AuditEntry struct {
 	ActorID  string // user uuid that performed the action ("" = system/anon)
+	ActorIR  string // actor's IR number (the human identifier the audit view leads with)
 	ActorTag string // human label: user name/email, or "system"/"anonymous"
 	Action   string // dotted verb, e.g. "template.create"
 	Target   string // affected resource (id / email / path)

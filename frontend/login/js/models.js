@@ -1,4 +1,4 @@
-/* login/js/models.js — E-mailing Client */
+/* login/js/models.js — NRS Campaign Tool */
 'use strict';
 
 const LoginModel = (() => {
@@ -29,15 +29,17 @@ const LoginModel = (() => {
     }
 
     /* Dev/test sign-in bypass — POSTs to the backend dev-login endpoint, which
-       issues a signed access+refresh pair for the seeded test user (no WSO2, no
-       cookies). On success the tokens are saved via AuthManager exactly as the SSO
-       callback does. Throws with the server message on failure (e.g. disabled in
-       production, or the database not yet seeded). */
-    async function devLogin() {
+       issues a signed access+refresh pair for a seeded test user (no WSO2, no
+       cookies). role ('admin' | 'user') picks which seeded officer to sign in as;
+       an empty role keeps the legacy "first seeded user" behaviour. On success the
+       tokens are saved via AuthManager exactly as the SSO callback does. Throws
+       with the server message on failure (e.g. disabled in production, or the
+       database not yet seeded). */
+    async function devLogin(role) {
         const res  = await fetch('/api/v1/auth/dev-login', {
             method:  'POST',
             headers: { 'Content-Type': 'application/json' },
-            body:    '{}',
+            body:    JSON.stringify({ role: role || '' }),
         });
         let json = {};
         try { json = await res.json(); } catch (_) {}

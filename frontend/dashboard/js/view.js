@@ -1,153 +1,160 @@
-/* dashboard/js/view.js — E-mailing Client Dashboard Rendering Layer (metrics + launchpad) */
+/* dashboard/js/view.js — NRS Campaign Tool dashboard rendering layer */
 'use strict';
 
 const DashboardView = (() => {
     const mount = () => document.getElementById('app');
+    const { esc, fmtNum, fmtPct, fmtDateTime, truncate, statusBadge } = MSUI;
 
-    /* ── Helpers ────────────────────────────────────────────────── */
-    function fmt(n) {
-        if (n == null) return '—';
-        return Number(n).toLocaleString();
+    const CHANNEL = {
+        email: { label: 'Email', tone: 'info' },
+        sms:   { label: 'SMS',   tone: 'accent' },
+        rcs:   { label: 'RCS',   tone: 'muted' },
+    };
+    function channelBadge(ch) {
+        const c = CHANNEL[String(ch || '').toLowerCase()] || { label: ch || '—', tone: 'muted' };
+        return `<span class="ms-badge ms-badge--${c.tone}">${esc(c.label)}</span>`;
     }
 
-    function pct(r) {
-        if (r == null) return '—';
-        return Number(r).toFixed(1) + '%';
-    }
-
-    /* ── Loading ────────────────────────────────────────────────── */
     function renderLoading() {
         const el = mount();
-        if (!el) return;
-        el.innerHTML = `
-            <div class="dashboard-root">
-                <div class="dashboard-container ms-container">
-                    <div class="loading-spinner">
-                        <div class="spinner"></div>
-                        <span>Loading dashboard…</span>
-                    </div>
-                </div>
-            </div>
-        `;
+        if (el) el.innerHTML = `<div class="ms-container">${MSUI.spinner('Loading dashboard…')}</div>`;
     }
 
-    /* ── Summary card / section builders ────────────────────────── */
-    function card(c) {
+    function renderError(msg) {
+        const el = mount();
+        if (el) el.innerHTML = `<div class="ms-container">${MSUI.errorState(msg, 'data-dash-retry')}</div>`;
+    }
+
+    /* ── Card / section builders ────────────────────────────────────── */
+    function metricCard(c) {
         return `
             <div class="metric-card metric-card--${c.mod}">
-                <div class="metric-badge">
-                    <span class="metric-badge-dot"></span>
-                    ${c.label}
-                </div>
+                <div class="metric-badge"><span class="metric-badge-dot"></span>${esc(c.label)}</div>
                 <div class="metric-value">${c.value}</div>
-                <div class="metric-footer">${c.footer}</div>
-            </div>
-        `;
+                <div class="metric-footer">${c.footer || ''}</div>
+            </div>`;
     }
 
-    function section(label, cards) {
+    function section(label, inner, action) {
         return `
-            <div class="metrics-section">
+            <div class="dash-section">
                 <div class="section-head">
-                    <span class="section-label">${label}</span>
+                    <span class="section-label">${esc(label)}</span>
                     <div class="section-line"></div>
+                    ${action || ''}
                 </div>
-                <div class="metrics-grid">${cards.map(card).join('')}</div>
-            </div>
-        `;
+                ${inner}
+            </div>`;
     }
 
-    /* ── Launchpad ──────────────────────────────────────────────
-       Every tile points at a real, shipped page. Keep this list in
-       step with the apps menu (authnav/js/models.js) — no dead links. */
-    const ACTIONS = [
-        { icon: '✉️',  label: 'Send Email',         desc: 'Compose &amp; send a campaign',      href: '/send-email' },
-        { icon: '📋',  label: 'Saved Templates',    desc: 'Reusable email, SMS &amp; RCS copy', href: '/saved-templates' },
-        { icon: '📤',  label: 'Senders',            desc: 'Your sending identities',            href: '/senders' },
-        { icon: '👥',  label: 'Contacts',           desc: 'CRM — taxpayers &amp; consultants',  href: '/contacts' },
-        { icon: '🎫',  label: 'Tickets',            desc: 'Customer-service support desk',      href: '/tickets' },
-        { icon: '🚫',  label: 'Deliverability',     desc: 'Delivered, bounced &amp; failed',    href: '/email-deliverability' },
-        { icon: '📂',  label: 'Past Emails',        desc: 'Sent campaign history',              href: '/past-emails' },
-        { icon: '🕘',  label: 'Recently Contacted', desc: 'Who was messaged lately',            href: '/recently-contacted' },
-        { icon: '⚙️',  label: 'Settings',           desc: 'Channels &amp; providers',           href: '/settings' },
-    ];
-
-    function tile(a) {
+    /* ── Top campaigns by deliverability ────────────────────────────── */
+    function topCampaigns(rows) {
+        if (!rows || !rows.length) {
+            return `<div class="ms-card">${MSUI.emptyState('No campaigns yet', 'Send your first campaign to see deliverability rankings here.')}</div>`;
+        }
+        const body = rows.map((r, i) => `
+            <tr data-campaign-id="${esc(r.id)}">
+                <td class="dash-rank">${i + 1}</td>
+                <td>
+                    <div class="dash-camp-tag">${esc(r.campaign_tag || '—')}</div>
+                    <div class="dash-camp-sub">${esc(truncate(r.subject, 64) || '—')}</div>
+                </td>
+                <td>${channelBadge(r.channel)}</td>
+                <td class="ms-mono">${fmtNum(r.sent)}</td>
+                <td class="ms-mono">${fmtNum(r.delivered)}</td>
+                <td><span class="ms-badge ms-badge--good">${fmtPct(r.delivery_rate)}</span></td>
+            </tr>`).join('');
         return `
-            <a class="dash-tile" href="${a.href}">
-                <span class="dash-tile__icon" aria-hidden="true">${a.icon}</span>
-                <span class="dash-tile__body">
-                    <span class="dash-tile__label">${a.label}</span>
-                    <span class="dash-tile__desc">${a.desc}</span>
-                </span>
-                <span class="dash-tile__arrow" aria-hidden="true">→</span>
-            </a>
-        `;
+            <div class="ms-table-wrap">
+                <table class="ms-table">
+                    <thead><tr><th>#</th><th>Campaign</th><th>Channel</th><th>Sent</th><th>Delivered</th><th>Delivery</th></tr></thead>
+                    <tbody>${body}</tbody>
+                </table>
+            </div>`;
     }
 
-    function launch(label, items) {
-        return `
-            <div class="dash-launch">
-                <div class="section-head">
-                    <span class="section-label">${label}</span>
-                    <div class="section-line"></div>
+    /* ── Recent activity ────────────────────────────────────────────── */
+    function recentActivity(rows) {
+        if (!rows || !rows.length) {
+            return `<div class="ms-card">${MSUI.emptyState('No recent activity', 'Your latest campaigns will appear here.')}</div>`;
+        }
+        const items = rows.map(r => {
+            const pct = r.total > 0 ? Math.min(100, Math.round((r.sent_count / r.total) * 100)) : 0;
+            return `
+            <div class="dash-activity" data-campaign-id="${esc(r.id)}">
+                <div class="dash-activity__main">
+                    <div class="dash-activity__head">
+                        <span class="dash-camp-tag">${esc(r.campaign_tag || '—')}</span>
+                        ${channelBadge(r.channel)}
+                        ${statusBadge(r.status)}
+                    </div>
+                    <div class="dash-camp-sub">${esc(truncate(r.subject, 80) || '—')}</div>
                 </div>
-                <div class="dash-launch-grid">${items.map(tile).join('')}</div>
-            </div>
-        `;
+                <div class="dash-activity__side">
+                    <div class="dash-progress"><div class="dash-progress__bar" style="width:${pct}%"></div></div>
+                    <div class="dash-activity__meta">
+                        <span class="ms-mono">${fmtNum(r.sent_count)} / ${fmtNum(r.total)}</span>
+                        <span>${esc(fmtDateTime(r.created_at))}</span>
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+        return `<div class="ms-card ms-card--pad-0 dash-activity-list">${items}</div>`;
     }
 
-    /* ── Main Render — metrics summary + capability launchpad ───── */
-    function renderDashboard({ metrics, senderCount }) {
+    /* ── Main render ────────────────────────────────────────────────── */
+    function renderDashboard(data, isAdmin) {
         const el = mount();
         if (!el) return;
+        const h = data.headline || {};
 
-        const s = metrics.summary;
-        const r = metrics.rates;
-
-        const overview = [
-            { mod: 'sent',    label: 'Emails Sent', value: fmt(s.sent),     footer: '<span>All-time</span>' },
-            { mod: 'sms',     label: 'SMS Sent',    value: fmt(s.sms_sent), footer: '<span>All-time</span>' },
-            { mod: 'senders', label: 'Senders',     value: fmt(senderCount), footer: '<span>Configured</span>' },
+        const headlineCards = [
+            { mod: 'campaigns', label: 'Campaigns', value: fmtNum(h.campaigns), footer: '<span>All-time</span>' },
+            { mod: 'sent',      label: 'Emails Sent', value: fmtNum(h.sent),    footer: '<span>All-time</span>' },
+            { mod: 'delivered', label: 'Delivered', value: fmtNum(h.delivered),
+              footer: `<span class="metric-rate rate-good">${fmtPct(h.delivery_rate)}</span><span>delivery rate</span>` },
+            { mod: 'clicked',   label: 'Clicked', value: fmtNum(h.clicked),
+              footer: `<span class="metric-rate rate-accent">${fmtPct(h.click_rate)}</span><span>click rate</span>` },
         ];
-
-        const delivery = [
-            {
-                mod: 'delivered', label: 'Delivered', value: fmt(s.delivered),
-                footer: `<span class="metric-rate rate-good">${pct(r.delivery_rate)}</span><span>delivery rate</span>`
-            },
-            {
-                mod: 'bounced', label: 'Bounced', value: fmt(s.bounced),
-                footer: `<span class="metric-rate rate-bad">${pct(r.bounce_rate)}</span><span>bounce rate</span>`
-            },
-            {
-                mod: 'failed', label: 'Failed', value: fmt(s.failed),
-                footer: `<span>Permanent failures</span>`
-            },
-        ];
+        // SMS is admin-only — regular email users never see SMS capability.
+        if (isAdmin) {
+            headlineCards.push({ mod: 'sms', label: 'SMS Sent', value: fmtNum(h.sms_sent), footer: '<span>All-time</span>' });
+        }
 
         el.innerHTML = `
-            <div class="dashboard-root">
-                <div class="dashboard-container ms-container">
-
-                    <div class="dashboard-header">
-                        <div class="dashboard-header-left">
-                            <span class="dashboard-eyebrow">E-mailing Client</span>
-                            <h1>Dashboard</h1>
-                            <p class="dashboard-subtitle">Email, SMS &amp; RCS messaging with a built-in CRM &amp; support desk</p>
-                        </div>
+            <div class="ms-container ms-page">
+                <div class="ms-page-head">
+                    <div class="ms-page-head__left">
+                        <span class="ms-eyebrow">NRS Campaign Tool</span>
+                        <h1 class="ms-page-title">Dashboard</h1>
+                        <p class="ms-page-sub">Campaign performance at a glance — sends, deliverability and recent activity.</p>
                     </div>
-
-                    ${section('Overview', overview)}
-                    ${section('Delivery', delivery)}
-                    ${launch('Quick actions', ACTIONS)}
-
+                    <div class="ms-page-head__actions">
+                        <a class="ms-btn ms-btn--primary" href="/send-email">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                            New Campaign
+                        </a>
+                    </div>
                 </div>
-            </div>
-        `;
+
+                ${section('Overview', `<div class="metrics-grid">${headlineCards.map(metricCard).join('')}</div>`)}
+
+                <div class="dash-cols">
+                    ${section('Top campaigns by deliverability', topCampaigns(data.top_campaigns))}
+                    ${section('Recent activity', recentActivity(data.recent_activity), '<a class="section-action" href="/past-campaigns">View all →</a>')}
+                </div>
+            </div>`;
+
+        // Row → open the campaign in Past Campaigns (clickable affordance).
+        el.querySelectorAll('[data-campaign-id]').forEach(row => {
+            row.addEventListener('click', () => {
+                const id = row.getAttribute('data-campaign-id');
+                if (id) window.location.href = '/past-campaigns?campaign_id=' + encodeURIComponent(id);
+            });
+        });
     }
 
-    return { renderLoading, renderDashboard };
+    return { renderLoading, renderError, renderDashboard };
 })();
 
 window.DashboardView = DashboardView;

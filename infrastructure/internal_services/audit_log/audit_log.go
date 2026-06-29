@@ -39,6 +39,7 @@ func (w *Writer) Write(ctx context.Context, e ports.AuditEntry) {
 	}
 	_ = w.db.WithContext(ctx).Create(&pmodels.AuditLog{
 		ActorID:  e.ActorID,
+		ActorIR:  e.ActorIR,
 		ActorTag: tag,
 		Action:   e.Action,
 		Target:   e.Target,

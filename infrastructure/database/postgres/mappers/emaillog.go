@@ -15,12 +15,13 @@ func EmailLogToDomain(p pmodels.EmailLog) domain.EmailLog {
 		},
 		CampaignID:    p.CampaignID,
 		UserID:        p.UserID,
-		OfficeID:      p.OfficeID,
 		Channel:       p.Channel,
 		Provider:      p.Provider,
 		FromAddress:   p.FromAddress,
 		ReplyTo:       p.ReplyTo,
 		ToAddress:     p.ToAddress,
+		SerialNumber:  p.SerialNumber,
+		Tag:           p.Tag,
 		Subject:       p.Subject,
 		Body:          p.Body,
 		HasAttachment: p.HasAttachment,
@@ -49,12 +50,13 @@ func EmailLogToPersistence(d domain.EmailLog) pmodels.EmailLog {
 		},
 		CampaignID:    d.CampaignID,
 		UserID:        d.UserID,
-		OfficeID:      d.OfficeID,
 		Channel:       d.Channel,
 		Provider:      d.Provider,
 		FromAddress:   d.FromAddress,
 		ReplyTo:       d.ReplyTo,
 		ToAddress:     d.ToAddress,
+		SerialNumber:  d.SerialNumber,
+		Tag:           d.Tag,
 		Subject:       d.Subject,
 		Body:          d.Body,
 		HasAttachment: d.HasAttachment,
@@ -71,13 +73,4 @@ func EmailLogToPersistence(d domain.EmailLog) pmodels.EmailLog {
 		ErrorReason:   d.ErrorReason,
 		SMTPCode:      d.SMTPCode,
 	}
-}
-
-// EmailLogsToDomain converts a slice of persistence rows into domain twins.
-func EmailLogsToDomain(ps []pmodels.EmailLog) []domain.EmailLog {
-	out := make([]domain.EmailLog, len(ps))
-	for i, p := range ps {
-		out[i] = EmailLogToDomain(p)
-	}
-	return out
 }

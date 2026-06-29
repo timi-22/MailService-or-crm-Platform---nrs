@@ -4,8 +4,6 @@
 package http
 
 import (
-	"strconv"
-
 	"email-service-app/business/send/messages"
 	utils "email-service-app/infrastructure/helpers"
 
@@ -21,14 +19,11 @@ func Handler(uc messages.UseCase) fiber.Handler {
 			return utils.SendError(c, fiber.StatusBadRequest, "campaign_id is required")
 		}
 
-		page, _ := strconv.Atoi(c.Query("page", "1"))
+		page := c.QueryInt("page", 1)
 		if page < 1 {
 			page = 1
 		}
-		limit, _ := strconv.Atoi(c.Query("limit", "20"))
-		if limit < 1 {
-			limit = 20
-		}
+		limit := utils.ClampPageSize(c.QueryInt("limit", 20))
 
 		out, err := uc.Execute(c.UserContext(), messages.Input{
 			CampaignID: campaignID,

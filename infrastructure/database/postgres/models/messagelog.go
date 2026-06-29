@@ -8,15 +8,16 @@ type MessageLog struct {
 	BaseModel  `gorm:"embedded"`
 	CampaignID string `gorm:"column:campaign_id;type:varchar(36);not null;index" json:"campaign_id"`
 	UserID     string `gorm:"column:user_id;type:varchar(36);not null;index"     json:"user_id"`
-	// OfficeID — denormalised sender office for the view scope (composite
-	// (office_id, sent_at) read index lives in migrations.createIndexes).
-	OfficeID    int    `gorm:"column:office_id;not null;default:0"                json:"office_id"`
-	Channel     string `gorm:"column:channel;type:varchar(16);not null;index"     json:"channel"`
-	Provider    string `gorm:"column:provider;type:varchar(20)"                   json:"provider"`
-	ToAddress   string `gorm:"column:to_address;type:varchar(40);not null;index"  json:"to_address"`
-	Sender      string `gorm:"column:sender;type:varchar(40)"                     json:"sender"`
-	ContentType string `gorm:"column:content_type;type:varchar(20)"               json:"content_type"`
-	Preview     string `gorm:"column:preview;type:text"                           json:"preview"`
+	Channel    string `gorm:"column:channel;type:varchar(16);not null;index"     json:"channel"`
+	Provider   string `gorm:"column:provider;type:varchar(20)"                   json:"provider"`
+	// Tag — denormalised campaign tag (see EmailLog.Tag) for the grouped message view.
+	Tag       string `gorm:"column:campaign_tag;type:varchar(200);index"        json:"campaign_tag"`
+	ToAddress string `gorm:"column:to_address;type:varchar(40);not null;index"  json:"to_address"`
+	// SerialNumber — denormalised recipient serial for the Past Campaigns search.
+	SerialNumber string `gorm:"column:serial_number;type:varchar(100);index" json:"serial_number"`
+	Sender       string `gorm:"column:sender;type:varchar(40)"                     json:"sender"`
+	ContentType  string `gorm:"column:content_type;type:varchar(20)"               json:"content_type"`
+	Preview      string `gorm:"column:preview;type:text"                           json:"preview"`
 
 	Status            string     `gorm:"column:status;type:varchar(20);default:'queued';index" json:"status"`
 	ProviderMessageID string     `gorm:"column:provider_message_id;type:varchar(120)"          json:"provider_message_id"`

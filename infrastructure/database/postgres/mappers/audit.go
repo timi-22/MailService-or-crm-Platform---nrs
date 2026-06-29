@@ -14,6 +14,7 @@ func AuditLogToDomain(p pmodels.AuditLog) domain.AuditLog {
 			UpdatedAt: p.UpdatedAt,
 		},
 		ActorID:  p.ActorID,
+		ActorIR:  p.ActorIR,
 		ActorTag: p.ActorTag,
 		Action:   p.Action,
 		Target:   p.Target,

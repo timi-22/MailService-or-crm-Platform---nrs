@@ -10,18 +10,14 @@ import (
 )
 
 // Handler adapts GET /api/v1/campaigns?page=&limit= onto the use-case, scoped to
-// the caller. page clamps to >= 1; limit clamps to [1, 200] falling back to 20 —
-// matching the legacy controller.
+// the caller. page clamps to >= 1; limit clamps to [1, 1000] falling back to 20.
 func Handler(uc list.UseCase) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		page := c.QueryInt("page", 1)
-		limit := c.QueryInt("limit", 20)
 		if page < 1 {
 			page = 1
 		}
-		if limit < 1 || limit > 200 {
-			limit = 20
-		}
+		limit := utils.ClampPageSize(c.QueryInt("limit", 20))
 		out, err := uc.Execute(c.UserContext(), list.Input{
 			UserID: utils.GetUserID(c),
 			Page:   page,

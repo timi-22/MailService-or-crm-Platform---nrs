@@ -11,8 +11,9 @@
 //   - email.send  → EmailJob  → SMTP (per-user creds) or Mailgun (org HTTP gateway)
 //   - message.send → MessageJob → SMS / RCS gateways, selected from a Sender registry
 //
-// Per job, each consumer: sends via the chosen transport (or a deterministic mock
-// when that transport is unconfigured), retries transient failures with a
+// Per job, each consumer: sends via the chosen transport (the email path records a
+// hard FAILED when no SMTP server is configured — there is no email mock; the SMS/
+// RCS gateways still mock when unconfigured), retries transient failures with a
 // broker-side backoff, records the outcome on the EmailLog / MessageLog row,
 // advances the shared Campaign progress, and publishes an SSE event (a terminal
 // "done" on completion).
@@ -51,13 +52,11 @@ import (
 	"email-service-app/infrastructure/internal_services/sms"
 	"email-service-app/infrastructure/internal_services/smtp"
 	"email-service-app/infrastructure/internal_services/sse"
-	"email-service-app/infrastructure/internal_services/taxpayersync"
 	qconn "email-service-app/infrastructure/queue/rabbitmq/connection"
 	sconn "email-service-app/infrastructure/storage/objstore/connection"
 
 	"github.com/joho/godotenv"
 	amqp "github.com/rabbitmq/amqp091-go"
-	"github.com/robfig/cron/v3"
 	"go.uber.org/zap"
 )
 
@@ -183,63 +182,6 @@ func Run() {
 			}
 		}
 	}()
-
-	// ── Taxpayer-cache sync (cron) ────────────────────────────────────────────
-	// Two scheduled jobs keep the local taxpayer cache fresh from the external
-	// firs_* sources: a nightly office/state name refresh (firs_idm) and an
-	// every-2h taxpayer-roll upsert (firs_registration). Both are best-effort — a
-	// source that did not open simply no-ops its job, so the worker keeps serving the
-	// senders even where the firs_* DBs are absent (e.g. local dev). Gated on
-	// SYNC_CRON_ENABLED; schedules come from cfg.Cron (6-field exprs, WithSeconds).
-	if cfg.Cron.Enabled {
-		registry, regErrs := pgconn.OpenRegistry(cfg)
-		for key, e := range regErrs {
-			logger.Warn("external data source unavailable — its sync will no-op",
-				zap.String("source", key), zap.Error(e))
-		}
-		defer registry.Close()
-
-		syncSvc := taxpayersync.New(registry, repositories.NewTaxpayerRepo(gormDB), logger)
-
-		c := cron.New(cron.WithSeconds())
-		if _, err := c.AddFunc(cfg.Cron.IDMNamesCron, func() {
-			jobCtx, cancelJob := context.WithTimeout(ctx, 10*time.Minute)
-			defer cancelJob()
-			if err := syncSvc.SyncOfficeNames(jobCtx); err != nil {
-				logger.Warn("idm name sync failed", zap.Error(err))
-			}
-		}); err != nil {
-			logger.Error("invalid IDM_NAMES_CRON — job not scheduled",
-				zap.String("expr", cfg.Cron.IDMNamesCron), zap.Error(err))
-		}
-		if _, err := c.AddFunc(cfg.Cron.TaxpayerSyncCron, func() {
-			jobCtx, cancelJob := context.WithTimeout(ctx, 30*time.Minute)
-			defer cancelJob()
-			if err := syncSvc.SyncTaxpayers(jobCtx); err != nil {
-				logger.Warn("taxpayer sync failed", zap.Error(err))
-			}
-		}); err != nil {
-			logger.Error("invalid TAXPAYER_SYNC_CRON — job not scheduled",
-				zap.String("expr", cfg.Cron.TaxpayerSyncCron), zap.Error(err))
-		}
-		c.Start()
-		defer c.Stop()
-		logger.Info("taxpayer-cache sync scheduled",
-			zap.String("idm_names_cron", cfg.Cron.IDMNamesCron),
-			zap.String("taxpayer_sync_cron", cfg.Cron.TaxpayerSyncCron))
-
-		// Prime the cache once at boot (names first so the taxpayer join resolves),
-		// off the main goroutine so startup isn't blocked — otherwise a fresh deploy
-		// would show no taxpayers until the next cron tick (up to 2h / till 00:30).
-		go func() {
-			if err := syncSvc.SyncOfficeNames(ctx); err != nil {
-				logger.Warn("initial idm name sync failed", zap.Error(err))
-			}
-			if err := syncSvc.SyncTaxpayers(ctx); err != nil {
-				logger.Warn("initial taxpayer sync failed", zap.Error(err))
-			}
-		}()
-	}
 
 	// ── Graceful shutdown ─────────────────────────────────────────────────────
 	quit := make(chan os.Signal, 1)
@@ -414,7 +356,7 @@ func processDelivery(
 		})
 	}
 
-	// ── Send via the selected provider (or mock when no SMTP server) ──────────
+	// ── Send via the selected provider (hard-FAIL when no SMTP server) ─────────
 	provider := domain.NormalizeProvider(job.Provider, domain.ChannelEmail)
 	var result smtp.SendResult
 	switch {
@@ -433,9 +375,17 @@ func processDelivery(
 			Attachments: mgAtts,
 		})
 	case job.SMTPServer == "":
-		idx := int(job.CreatedAt.UnixNano() % 25)
-		result = smtp.MockSend(idx)
-		time.Sleep(time.Duration(3+idx%20) * time.Millisecond) // mimic real latency
+		// No SMTP server on the job: never fabricate a delivery (mock sending is
+		// disabled). Record a real failure with a clear reason. Dispatch resolves a
+		// sender up front and refuses a serverless send, so this is the worker-side
+		// safety net for any job that still arrives without one.
+		logger.Warn("email job has no SMTP server — recording FAILED (mock sending disabled)",
+			zap.String("job_id", job.JobID), zap.String("to", job.ToEmail))
+		result = smtp.SendResult{
+			Status:    domain.EmailStatusFailed,
+			SMTPCode:  0,
+			ErrorText: "no SMTP server configured for the selected sender",
+		}
 	default:
 		result = smtpSvc.Send(&smtp.SendRequest{
 			FromEmail:   job.FromEmail,

@@ -1,0 +1,59 @@
+/* ============================================================
+   users/styles.css  —  NRS Campaign Tool user management
+   Admin-only roster: add / promote-demote / remove.
+   Builds on the global component library; page-specific only.
+   ============================================================ */
+
+/* ── Page entrance ──────────────────────────────────────────────────── */
+.ms-page-head { animation: msFadeUp 0.35s ease both; }
+.us-toolbar   { animation: msFadeUp 0.35s ease 0.06s both; }
+.ms-table-wrap { animation: msFadeUp 0.35s ease 0.1s both; }
+
+/* ── Add-user form grid ─────────────────────────────────────────────── */
+.us-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-4);
+}
+@media (max-width: 560px) { .us-form-grid { grid-template-columns: 1fr; } }
+
+.us-form-grid .us-full { grid-column: 1 / -1; }
+
+/* ── Checkbox row (is_superadmin) ───────────────────────────────────── */
+.us-check-row {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-2) 0;
+}
+.us-check-row input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--ms-red);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.us-check-row label {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+}
+
+/* ── Required field marker ──────────────────────────────────────────── */
+.us-req { color: var(--ms-red); margin-left: 2px; }
+
+/* ── Confirm modal body ─────────────────────────────────────────────── */
+.us-confirm-text {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.55;
+    margin-bottom: var(--sp-4);
+}
+
+/* ── Name cell strong ───────────────────────────────────────────────── */
+.us-name { font-weight: 600; color: var(--text-primary); }
+.us-sub  { font-size: 0.72rem; color: var(--text-muted); margin-top: 1px; }
+
+/* ── Deleted-account row tint ───────────────────────────────────────── */
+.ms-table tbody tr.us-deleted td { opacity: 0.45; }

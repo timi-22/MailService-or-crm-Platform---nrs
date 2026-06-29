@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 	"time"
 
@@ -98,7 +99,21 @@ func Run() {
 	// recovery first, then a request id for correlation, security headers,
 	// structured access logging, CORS, and finally the prometheus duration
 	// histogram (which must wrap the handlers it measures).
-	app.Use(recover.New())
+	app.Use(recover.New(recover.Config{
+		EnableStackTrace: true,
+		// Log a recovered panic as ONE structured zap line carrying the real stack,
+		// instead of the middleware's default raw stderr dump. This is where panic
+		// stacks now live (routine Error logs no longer attach one), so a crash stays
+		// fully debuggable while ordinary logs stay clean.
+		StackTraceHandler: func(c *fiber.Ctx, e interface{}) {
+			logger.Error("panic recovered",
+				zap.Any("panic", e),
+				zap.String("method", c.Method()),
+				zap.String("path", c.OriginalURL()),
+				zap.ByteString("stack", debug.Stack()),
+			)
+		},
+	}))
 	app.Use(requestid.New())
 	app.Use(security.New())
 	app.Use(requestlogger.New(logger))
